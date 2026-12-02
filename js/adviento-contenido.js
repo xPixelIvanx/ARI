@@ -18,6 +18,7 @@ export default {
     psst: "psst… hay algo en el buzón",
     sobre: "Para Ari",
     sobreHint: "una carta para ti · tócala para abrirla",
+    cartaHint: "toca la carta para leerla",
     fecha: "diciembre 2026",
     carta: "Una ventanita por cada día hasta Navidad. Abre una cada mañana, con tu café.",
     boton: "Abrir tu calendario",
@@ -32,7 +33,8 @@ export default {
   ui: {
     hoy: "hoy suena:",
     cerrada: "¡Sin trampas! Esta se abre el",
-    tocar: "toca la ventana",
+    tocar: "toca la ventana para abrirla",
+    sacar: "toca lo que hay adentro",
     vale: "Vale por",
     releer: "Releer la carta",
   },

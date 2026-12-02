@@ -195,6 +195,7 @@ export default {
         fields: [
           { path: "ui.vale", label: "Encabezado del vale" },
           { path: "ui.tocar", label: "Pista al abrir un día" },
+          { path: "ui.sacar", label: "Pista con los postigos abiertos" },
           { path: "ui.cerrada", label: "Si toca una ventana que aún no toca (después va la fecha)" },
         ],
       },

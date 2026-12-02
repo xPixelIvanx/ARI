@@ -3,15 +3,11 @@ import { applyStatic, editMode, loadContent, markRendered, resolveMedia } from "
 import { createMusic } from "./navidad-musica.js";
 import { createSnow } from "./nieve.js";
 
-// Lo publicado manda; lo que falte sale de adviento-contenido.js (siempre 24 días).
-const loaded = await loadContent(DEFAULTS, "adviento");
-const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
-const C = Object.fromEntries(Object.entries({ ...DEFAULTS, ...loaded }).map(([k, v]) => [k, isObj(DEFAULTS[k]) && isObj(v) ? { ...DEFAULTS[k], ...v } : v]));
-C.dias = Array.from({ length: 24 }, (_, i) => ({ ...DEFAULTS.dias[i], ...(Array.isArray(C.dias) ? C.dias[i] || {} : {}) }));
-const EDITING = editMode(); // modo edición de la cuenta admin (js/edit.js): todo se ve abierto
+/* ---------- Utilidades ---------- */
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (ms) => (reduceMotion ? 0 : ms); // duración de una animación (nada si pidió reducir movimiento)
 const action = (name) => dispatchEvent(new CustomEvent("ari:action", { detail: { name } }));
 const el = (tag, className, text) => {
   const n = document.createElement(tag);
@@ -33,19 +29,98 @@ const ls = {
     } catch {}
   },
 };
+// Vuelve a disparar una animación de CSS aunque ya tenga la clase.
+const replay = (node, cls) => {
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+};
+const nextFrame = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+// Ilustraciones (assets/adviento/, pintadas con Stitch). Con su tamaño real para reservar el espacio mientras cargan.
+const SIZES = {
+  arbol: [520, 878],
+  farol: [300, 769],
+  buzon: [380, 781],
+  trineo: [420, 360],
+  guirnalda: [720, 355],
+  "casa-rosa": [480, 865],
+  "casa-verde": [480, 846],
+  "casa-amarilla": [480, 870],
+  "casa-azul": [480, 843],
+  pasteleria: [480, 784],
+  puerta: [460, 575],
+  "ventana-panel": [620, 958],
+  "ventana-marco": [260, 385],
+  "ventana-dentro": [320, 637],
+  "postigo-izq": [170, 599],
+  "postigo-der": [160, 600],
+};
+function pic(name, className = "") {
+  const img = new Image();
+  const size = SIZES[name.replace(/-luces$/, "")];
+  if (size) [img.width, img.height] = size;
+  img.src = `assets/adviento/${name}.webp`;
+  img.alt = "";
+  img.decoding = "async";
+  img.draggable = false;
+  if (className) img.className = className;
+  return img;
+}
 
 const page = $("#page");
 const intro = $("#intro");
 const bar = $("#bar");
-const UI = C.ui;
-const YEAR = Number(C.anio) || new Date().getFullYear();
+const stage = $("#stage");
+const mail = $("#mail");
+const hint = $("#hint");
+const cta = $("#open-cal");
+const EDITING = editMode(); // modo edición de la cuenta admin (js/edit.js): todo se ve abierto
 
 let musicUrl = "";
-resolveMedia(C.musica).then((url) => (musicUrl = url || ""));
-const music = createMusic($("#music"), () => musicUrl);
+const music = createMusic($("#song"), () => musicUrl);
 const snow = createSnow($("#snow"), { density: 0.6, reduceMotion });
 snow.start();
 
+/* ---------- Cielo (antes que nada, para que no parpadee) ---------- */
+
+const SKY_KEY = "ari-adviento-cielo";
+const SKY_COLOR = { amanecer: "#F3D6DE", dia: "#CFE3F5", atardecer: "#E2BCD6", noche: "#0F1533" };
+const skySelect = $("#sky");
+function skyForHour(h = new Date().getHours() + new Date().getMinutes() / 60) {
+  if (h >= 6 && h < 8.5) return "amanecer";
+  if (h >= 8.5 && h < 17) return "dia";
+  if (h >= 17 && h < 19.5) return "atardecer";
+  return "noche";
+}
+function setSky(choice) {
+  const k = choice === "ahora" ? skyForHour() : choice;
+  document.body.dataset.sky = k;
+  document.body.classList.toggle("is-night", k === "noche");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", SKY_COLOR[k]);
+}
+skySelect.value = ["ahora", "amanecer", "dia", "atardecer", "noche"].includes(ls.get(SKY_KEY)) ? ls.get(SKY_KEY) : "ahora";
+setSky(skySelect.value);
+skySelect.addEventListener("change", () => {
+  ls.set(SKY_KEY, skySelect.value);
+  setSky(skySelect.value);
+});
+setInterval(() => skySelect.value === "ahora" && setSky("ahora"), 5 * 60000);
+
+// Si ya leyó la carta (o es el modo edición), la intro ni se asoma mientras carga el contenido.
+if (EDITING || ls.get(`ari-adviento-carta-${Number(DEFAULTS.anio) || new Date().getFullYear()}`) === "1") intro.hidden = true;
+
+/* ---------- Contenido ---------- */
+
+// Lo publicado manda; lo que falte sale de adviento-contenido.js (siempre 24 días).
+const loaded = await loadContent(DEFAULTS, "adviento");
+const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+const C = Object.fromEntries(Object.entries({ ...DEFAULTS, ...loaded }).map(([k, v]) => [k, isObj(DEFAULTS[k]) && isObj(v) ? { ...DEFAULTS[k], ...v } : v]));
+C.dias = Array.from({ length: 24 }, (_, i) => ({ ...DEFAULTS.dias[i], ...(Array.isArray(C.dias) ? C.dias[i] || {} : {}) }));
+const UI = C.ui;
+const YEAR = Number(C.anio) || new Date().getFullYear();
+
+resolveMedia(C.musica).then((url) => (musicUrl = url || ""));
 applyStatic(C);
 
 /* ---------- Fechas ---------- */
@@ -60,14 +135,17 @@ function todayNumber() {
   return now.getDate();
 }
 const daysUntil = (n) => Math.max(1, Math.ceil((opensAt(n) - Date.now()) / 86400000));
+const dayName = (n) => `${n} de diciembre`;
 
 /* ---------- Ventanas abiertas (este dispositivo + su cuenta) ---------- */
 
 const OPEN_KEY = `ari-adviento-${YEAR}`;
 const opened = new Set();
+const justOpened = new Set(); // las que abrió ahora: al volver al edificio se encienden con un destello
 try {
   JSON.parse(ls.get(OPEN_KEY) || "[]").forEach((n) => opened.add(Number(n)));
 } catch {}
+const saveLocal = () => ls.set(OPEN_KEY, JSON.stringify([...opened]));
 
 const whenRole = () =>
   window.ARI?.rol ? Promise.resolve(window.ARI) : new Promise((resolve) => document.addEventListener("ari:role", (e) => resolve(e.detail), { once: true }));
@@ -82,11 +160,10 @@ whenRole().then((ari) => {
   if (changed) (saveLocal(), paintWindows());
 });
 
-const saveLocal = () => ls.set(OPEN_KEY, JSON.stringify([...opened]));
-
 function markOpened(n) {
   if (EDITING || opened.has(n)) return;
   opened.add(n);
+  justOpened.add(n);
   saveLocal();
   action("adviento_dia");
   whenRole()
@@ -94,209 +171,210 @@ function markOpened(n) {
     .catch(() => {});
 }
 
-/* ---------- Cielo ---------- */
-
-const SKY_KEY = "ari-adviento-cielo";
-const skySelect = $("#sky");
-function skyForHour(h = new Date().getHours() + new Date().getMinutes() / 60) {
-  if (h >= 6 && h < 8.5) return "amanecer";
-  if (h >= 8.5 && h < 17) return "dia";
-  if (h >= 17 && h < 19.5) return "atardecer";
-  return "noche";
-}
-function setSky(choice) {
-  const k = choice === "ahora" ? skyForHour() : choice;
-  document.body.dataset.sky = k;
-  document.body.classList.toggle("is-night", k === "noche");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", { amanecer: "#F3D6DE", dia: "#CFE3F5", atardecer: "#E2BCD6", noche: "#0F1533" }[k]);
-}
-skySelect.value = ["ahora", "amanecer", "dia", "atardecer", "noche"].includes(ls.get(SKY_KEY)) ? ls.get(SKY_KEY) : "ahora";
-setSky(skySelect.value);
-skySelect.addEventListener("change", () => {
-  ls.set(SKY_KEY, skySelect.value);
-  setSky(skySelect.value);
-});
-setInterval(() => skySelect.value === "ahora" && setSky("ahora"), 5 * 60000);
-
 /* ---------- El edificio ---------- */
 
-// Snow along a line: little bumps from x0 to x1 resting on y.
-function bumps(x0, x1, y, step = 8, hgt = 6) {
-  let d = `M${x0} ${y}`;
-  for (let x = x0; x < x1 - 0.1; x += step) {
-    const e = Math.min(step, x1 - x);
-    d += ` q${e / 2} ${-hgt} ${e} 0`;
+// Fachada como en el video: 4 pisos de 6 ventanas y la planta baja con la puerta (el 24) en medio.
+// 0 = ventana de un vecino (siempre encendida, no se abre).
+const LAYOUT = [
+  [15, 5, 23, 3, 1, 0],
+  [9, 11, 0, 2, 13, 14],
+  [22, 19, 21, 12, 4, 0],
+  [0, 8, 17, 0, 20, 16],
+  [18, 7, 24, 24, 6, 10],
+];
+const cell = {};
+const neighbours = [];
+LAYOUT.forEach((row, r) =>
+  row.forEach((n, c) => {
+    if (!n) neighbours.push([r + 1, c + 1]);
+    else if (cell[n]) cell[n].span++;
+    else cell[n] = { row: r + 1, col: c + 1, span: 1 };
+  })
+);
+
+// Una ventana de la fachada: cuarto iluminado + marco (con hueco) + dos postigos 3D + guirnalda + número.
+function facadeWindow(n) {
+  const neighbour = !n;
+  const w = el(neighbour ? "span" : "button", n === 24 ? "wn wn--door" : "wn");
+  if (!neighbour) w.type = "button";
+  if (n === 24) {
+    w.append(pic("puerta"), pic("puerta-luces", "lights"), el("span", "wn__num", "24"));
+    return w;
   }
-  return `${d} L${x1} ${y + 4} L${x0} ${y + 4} Z`;
+  const left = el("span", "wn__sh wn__sh--l");
+  const right = el("span", "wn__sh wn__sh--r");
+  left.append(pic("postigo-izq"));
+  right.append(pic("postigo-der"));
+  w.append(pic("ventana-dentro", "wn__in"), pic("ventana-marco", "wn__frame"), left, right, pic("guirnalda", "wn__garland"));
+  if (!neighbour) w.append(el("span", "wn__num", String(n)));
+  return w;
 }
-const star = (cx, cy, R, r) =>
-  Array.from({ length: 10 }, (_, i) => {
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    const rr = i % 2 ? r : R;
-    return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`;
-  }).join(" ");
-const bow = (x, y, s = 1) =>
-  `<g class="r-bow" transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C-8-7-11 2-2 2ZM0 0C8-7 11 2 2 2ZM-1 1-5 9-2 8ZM1 1 5 9 2 8Z"/><circle r="1.8"/></g>`;
 
-function roofSvg() {
-  const tower = (cx) => `
-    <rect class="r-stone" x="${cx - 24}" y="76" width="48" height="108"/>
-    <rect class="r-trim" x="${cx - 28}" y="70" width="56" height="8" rx="2"/>
-    <path d="M${cx - 26} 72C${cx - 26} 32 ${cx + 26} 32 ${cx + 26} 72Z" fill="url(#ad-slate)"/>
-    <path class="r-rib" d="M${cx} 40V72M${cx - 13} 46Q${cx - 15} 60 ${cx - 14} 72M${cx + 13} 46Q${cx + 15} 60 ${cx + 14} 72"/>
-    <path class="r-snow" d="M${cx - 23} 56C${cx - 15} 36 ${cx + 15} 36 ${cx + 23} 56q-6 6-11.5 1q-6 6-11.5 0q-6 6-11.5 0q-5.5 6-11.5-1Z"/>
-    <path class="r-gold-line" d="M${cx} 40V25"/><circle class="r-gold" cx="${cx}" cy="22" r="3"/>
-    <circle class="r-light" cx="${cx}" cy="98" r="6"/><circle class="r-frame" cx="${cx}" cy="98" r="6"/>
-    <path class="r-light" d="M${cx - 9} 156V132a9 9 0 0 1 18 0V156Z"/>
-    <path class="r-frame" d="M${cx - 9} 156V132a9 9 0 0 1 18 0V156ZM${cx} 123V156M${cx - 9} 142H${cx + 9}"/>
-    <rect class="r-trim" x="${cx - 13}" y="156" width="26" height="4" rx="1"/>
-    <path class="r-snow" d="${bumps(cx - 28, cx + 28, 70, 7, 6)}"/>`;
-  const dormer = (cx) => `
-    <rect class="r-stone" x="${cx - 15}" y="122" width="30" height="62"/>
-    <path class="r-stone" d="M${cx - 18} 125Q${cx} 99 ${cx + 18} 125Z"/>
-    <path class="r-snow" d="M${cx - 20} 124Q${cx} 93 ${cx + 20} 124Q${cx} 107 ${cx - 20} 124Z"/>
-    <path class="r-light" d="M${cx - 8} 166V140a8 8 0 0 1 16 0V166Z"/>
-    <path class="r-frame" d="M${cx - 8} 166V140a8 8 0 0 1 16 0V166ZM${cx} 132V166M${cx - 8} 150H${cx + 8}"/>`;
-  const dentils = Array.from({ length: 40 }, (_, i) => `M${i * 10 + 3} 194h5v4h-5z`).join("");
-  let swag = "M0 199";
-  const lights = [];
-  const bows = [];
-  for (let x = 0; x < 400; x += 50) {
-    swag += ` Q${x + 25} 215 ${x + 50} 199`;
-    [0.25, 0.5, 0.75].forEach((t) => {
-      const px = x + 50 * t;
-      const py = (1 - t) ** 2 * 199 + 2 * (1 - t) * t * 215 + t * t * 199;
-      lights.push(`<circle class="r-bulb" cx="${px}" cy="${(py + 1.5).toFixed(1)}" r="2"/>`);
-    });
-  }
-  for (let x = 0; x <= 400; x += 50) bows.push(bow(x, 198));
-
-  return `<svg viewBox="0 0 400 214" aria-hidden="true">
-  <defs>
-    <linearGradient id="ad-slate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="r-slate1"/><stop offset="1" class="r-slate2"/></linearGradient>
-    <filter id="ad-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  </defs>
-  <g class="r-stone"><rect x="92" y="80" width="14" height="36"/><rect x="296" y="76" width="14" height="40"/></g>
-  <g class="r-snow"><rect x="89" y="74" width="20" height="8" rx="4"/><rect x="293" y="70" width="20" height="8" rx="4"/></g>
-  <path d="M14 184L32 108H368L386 184Z" fill="url(#ad-slate)"/>
-  <path class="r-rib" d="M27 130H373M22 152H378M18 172H382"/>
-  <path class="r-snow" d="${bumps(30, 370, 109, 9, 7)}"/>
-  ${dormer(114)}${dormer(286)}
-  ${tower(52)}${tower(348)}
-  <path class="r-stone" d="M146 184V96Q146 80 162 74L200 48L238 74Q254 80 254 96V184Z"/>
-  <path class="r-trim-line" d="M152 98Q152 84 166 79L200 56L234 79Q248 84 248 98"/>
-  <path class="r-snow" d="M156 78L200 46L244 78L238 82L200 55L162 82Z"/>
-  <circle class="r-trim" cx="200" cy="106" r="21"/>
-  <circle class="r-light" cx="200" cy="106" r="16"/>
-  <path class="r-frame" d="M200 90V122M184 106H216"/>
-  <rect class="r-trim" x="158" y="138" width="84" height="6" rx="2"/>
-  <path class="r-snow" d="${bumps(158, 242, 138, 7, 5)}"/>
-  <path class="r-light" d="M170 178V162a7 7 0 0 1 14 0V178ZM216 178V162a7 7 0 0 1 14 0V178Z"/>
-  <path class="r-frame" d="M170 178V162a7 7 0 0 1 14 0V178ZM216 178V162a7 7 0 0 1 14 0V178Z"/>
-  <circle class="r-wreath" cx="200" cy="162" r="7"/>${bow(200, 168, 0.8)}
-  <polygon class="r-star" points="${star(200, 33, 10, 4.2)}"/>
-  <rect class="r-trim" x="0" y="182" width="400" height="12" rx="2"/>
-  <path class="r-dentil" d="${dentils}"/>
-  <path class="r-snow" d="${bumps(0, 400, 183, 10, 7)}"/>
-  <path class="r-garland" d="${swag}"/>
-  <path class="r-garland2" d="${swag}"/>
-  ${lights.join("")}${bows.join("")}
-</svg>`;
-}
-$("#roof").innerHTML = roofSvg();
-
-// Calle: árbol, faroles y casitas (las casitas solo en pantallas anchas).
-const TREE = `<svg class="st-tree" viewBox="0 0 120 200"><path class="st-trunk" d="M54 176h12v20H54z"/>
-  <path class="st-pine" d="M60 70 106 180Q60 192 14 180ZM60 40 94 120Q60 130 26 120ZM60 14 82 72Q60 80 38 72Z"/>
-  <path class="st-snow" d="M60 14 70 40Q60 44 50 40ZM60 40 76 78Q66 72 60 78Q54 72 44 78ZM60 70 84 124Q72 116 60 124Q48 116 36 124Z"/>
-  ${[[44, 100], [74, 92], [56, 128], [86, 150], [34, 156], [62, 160], [52, 62], [70, 58]].map(([x, y], i) => `<circle class="st-bulb" cx="${x}" cy="${y}" r="3" style="--d:${(i * 0.37) % 2}s"/>`).join("")}
-  <polygon class="st-star" points="${star(60, 12, 8, 3.4)}"/></svg>`;
-const LAMP = `<svg class="st-lamp" viewBox="0 0 30 150"><circle class="st-glow" cx="15" cy="24" r="16"/><path class="st-post" d="M13 40h4v104h-4zM9 140h12v6H9zM8 38h14l-2-4H10z"/><path class="st-lantern" d="M9 16h12l2 18H7z"/><path class="st-post" d="M7 14h16l-3-5H10zM14 4h2v5h-2z"/><circle class="st-wreath" cx="15" cy="58" r="5"/></svg>`;
-const HOUSE = (body, roofc) => `<svg class="st-house" viewBox="0 0 160 150"><rect x="20" y="62" width="120" height="86" fill="${body}"/>
-  <path d="M10 66 80 14 150 66Z" fill="${roofc}"/><path class="st-snow" d="M8 66 80 10 152 66 142 70 80 22 18 70Z"/>
-  <rect x="104" y="20" width="14" height="28" class="st-chim"/><rect x="101" y="16" width="20" height="7" rx="3" class="st-snow"/>
-  <rect class="st-light" x="36" y="80" width="24" height="26"/><rect class="st-light" x="100" y="80" width="24" height="26"/>
-  <path class="st-frame" d="M36 80h24v26H36zM48 80v26M36 93h24M100 80h24v26h-24zM112 80v26M100 93h24"/>
-  <path class="st-door" d="M68 148v-30a12 12 0 0 1 24 0v30z"/><circle class="st-wreath" cx="80" cy="122" r="5"/>
-  <circle class="st-light" cx="80" cy="44" r="7"/></svg>`;
-$("#street").innerHTML = `
-  <div class="st-houses st-houses--l">${HOUSE("#E8D9C4", "#7D6B8F")}${HOUSE("#C9DCC8", "#6E7C95")}</div>
-  <div class="st-houses st-houses--r">${HOUSE("#F2C9CF", "#6E7C95")}${HOUSE("#E8D9C4", "#8A6A7C")}</div>
-  <div class="st-deco st-deco--l">${TREE}${LAMP}</div>
-  <div class="st-deco st-deco--r">${LAMP}</div>
-  <div class="st-ground"></div>`;
-
-/* ---------- Las 24 ventanas ---------- */
-
-// Orden en el edificio (revueltas, como un calendario de adviento de verdad). En el HTML van del 1 al 24
-// (así el modo edición las numera bien) y el CSS las acomoda con `order`.
-const LAYOUT = [15, 5, 23, 3, 1, 10, 9, 11, 7, 2, 13, 14, 22, 19, 21, 12, 4, 18, 6, 8, 17, 24, 20, 16];
-const ICON_VALE =
-  '<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 3h22v3a2 2 0 0 0 0 4v3H1v-3a2 2 0 0 0 0-4z" fill="#F7B6C6" stroke="#C8323E"/><path d="M8 3v10" stroke="#C8323E" stroke-dasharray="1.5 1.5"/></svg>';
-const ICON_NOTA =
-  '<svg viewBox="0 0 24 16" aria-hidden="true"><rect x="1" y="1" width="22" height="14" rx="2" fill="#FFF8F0" stroke="#C8323E"/><path d="M1.5 2 12 9l10.5-7" fill="none" stroke="#C8323E"/><path d="M12 13.4l-2.3-2.1a1.3 1.3 0 0 1 2.3-1.5 1.3 1.3 0 0 1 2.3 1.5z" fill="#C8323E"/></svg>';
-
+// En el HTML van del 1 al 24 (así el modo edición las numera bien); la rejilla las acomoda revueltas.
 const facade = $("#facade");
-const wins = C.dias.map((d, i) => {
+const wins = C.dias.map((_, i) => {
   const n = i + 1;
-  const li = el("li", "win");
+  const { row, col, span } = cell[n];
+  const li = el("li", `win${row === 5 ? " win--ground" : ""}${n === 24 ? " win--door" : ""}`);
   li.dataset.edItem = "";
   li.dataset.day = n;
-  li.style.order = String(LAYOUT.indexOf(n));
-  const btn = el("button", "win__btn");
-  btn.type = "button";
-  const frame = el("span", "win__frame");
-  const inside = el("span", "win__in");
-  inside.innerHTML = d.vale ? ICON_VALE : ICON_NOTA;
-  frame.append(inside, el("span", "win__sh win__sh--l"), el("span", "win__sh win__sh--r"), el("span", "win__num", String(n)));
-  btn.append(frame, el("span", "win__box"));
-  btn.addEventListener("click", () => openDay(n, btn));
+  li.style.gridArea = `${row} / ${col} / span 1 / span ${span}`;
+  const btn = facadeWindow(n);
+  btn.addEventListener("click", () => openDay(n));
   li.append(btn);
   facade.append(li);
   return { li, btn, n };
 });
+neighbours.forEach(([row, col]) => {
+  const c = el("span", "win deco is-open");
+  c.style.gridArea = `${row} / ${col}`;
+  c.append(facadeWindow(0));
+  $("#deco").append(c);
+});
+
+// Destellos en la guirnalda del techo (posiciones en % del techo recortado) y en el árbol.
+function twinkles(box, points) {
+  points.forEach(([x, y], i) => {
+    const t = el("i");
+    t.style.cssText = `left:${x}%;top:${y}%;--d:${((i * 0.53) % 2.6).toFixed(2)}s;--t:${(1.8 + (i % 4) * 0.45).toFixed(2)}s`;
+    box.append(t);
+  });
+  return box;
+}
+const ROOF_LIGHTS = [
+  [7.5, 92.5], [16.5, 94.6], [21, 94.6], [29.5, 94.6], [33.5, 94.6], [41.7, 94.6], [45.8, 94.6],
+  [54.2, 94.6], [58.3, 94.6], [66.2, 94.6], [70.3, 94.6], [79, 94.6], [83.5, 94.6], [92.5, 92.5],
+];
+const TREE_LIGHTS = [[28, 66], [38, 80], [41.5, 44.5], [47.7, 69], [50.8, 41.7], [56, 23.5], [62.7, 28.5], [72, 60.7], [80.8, 74]];
+twinkles($("#roof-twinkles"), ROOF_LIGHTS);
+
+// La calle: x = centro (en anchos de edificio desde el centro del edificio), w = ancho, y = altura del pie.
+const BACK = [
+  { img: "arbol", x: -2.16, w: 0.3, y: 0.12, lights: true },
+  { img: "casa-verde", x: -1.74, w: 0.52, y: 0.15, lights: true, smoke: [0.78, 0.1] },
+  { img: "casa-rosa", x: -1.2, w: 0.52, y: 0.15, lights: true, smoke: [0.77, 0.07] },
+  { img: "arbol", x: -0.77, w: 0.36, y: 0.11, lights: true, glints: TREE_LIGHTS },
+  { img: "casa-amarilla", x: 0.98, w: 0.52, y: 0.15, lights: true, smoke: [0.17, 0.1] },
+  { img: "pasteleria", x: 1.52, w: 0.52, y: 0.15, lights: true, smoke: [0.7, 0.1] },
+  { img: "casa-azul", x: 2.06, w: 0.52, y: 0.15, lights: true },
+  { img: "arbol", x: 2.45, w: 0.28, y: 0.12, lights: true },
+];
+const FRONT = [
+  { img: "farol", x: -0.585, w: 0.12, y: 0.05, lights: true, glow: true },
+  { img: "farol", x: 0.585, w: 0.12, y: 0.05, lights: true, glow: true },
+  { img: "farol", x: -1.47, w: 0.11, y: 0.06, lights: true, glow: true },
+  { img: "farol", x: 1.25, w: 0.11, y: 0.06, lights: true, glow: true },
+  { img: "buzon", x: 0.715, w: 0.085, y: 0.045 },
+  { img: "trineo", x: 0.235, w: 0.2, y: -0.012 },
+];
+function piece(p) {
+  const box = el("div", `st st--${p.img}`);
+  box.style.cssText = `--x:${p.x};--y:${p.y};--w:${p.w}`;
+  box.append(pic(p.img));
+  if (p.lights) box.append(pic(`${p.img}-luces`, "lights"));
+  if (p.glow) box.append(el("span", "lamp-glow"));
+  if (p.glints) box.append(twinkles(el("span", "twinkles"), p.glints));
+  if (p.smoke) {
+    const s = el("span", "smoke");
+    s.style.cssText = `--sx:${p.smoke[0] * 100}%;--sy:${p.smoke[1] * 100}%`;
+    s.append(el("i"), el("i"), el("i"));
+    box.append(s);
+  }
+  return box;
+}
+$("#street").append(...BACK.map(piece));
+$("#street-front").append(el("div", "ground"), ...FRONT.map(piece));
 
 function paintWindows() {
   const today = todayNumber();
   wins.forEach(({ li, btn, n }) => {
-    const open = EDITING || opened.has(n);
+    const open = (EDITING || opened.has(n)) && unlocked(n);
     const can = unlocked(n);
     li.classList.toggle("is-open", open);
     li.classList.toggle("is-locked", !can);
     li.classList.toggle("is-today", n === today && !open);
-    btn.setAttribute("aria-label", `${n} de diciembre${open ? " (abierta)" : can ? (n === today ? " (¡hoy!)" : "") : " (todavía cerrada)"}`);
+    btn.setAttribute("aria-label", `${dayName(n)}${open ? " (abierta)" : can ? (n === today ? " (¡hoy!)" : "") : " (todavía cerrada)"}`);
   });
-  // Canción del día (la de hoy o, después del 24, la del 24)
-  const d = C.dias[Math.min(today, 24) - 1];
-  $("#song-name").textContent = d?.cancion || "";
-  $("#song").hidden = !d?.cancion;
+  // Canción del día (la de hoy; antes del 1 la del 1 y después del 24 la del 24)
+  $("#song-name").textContent = C.dias[Math.min(Math.max(today, 1), 24) - 1]?.cancion || "Noche de paz";
 }
 paintWindows();
-setInterval(paintWindows, 60000); // a medianoche se abre la siguiente sin recargar
+setInterval(paintWindows, 60000); // a medianoche se enciende la siguiente sin recargar
 
-/* ---------- Intro: buzón → sobre → carta ---------- */
+/* ---------- Vista ancha: se ve toda la calle ---------- */
+
+const building = $("#calendario");
+let wide = false;
+function setWide(on) {
+  wide = on;
+  const B = building.offsetWidth || 1;
+  const s = on ? Math.min(1, Math.max(0.36, innerWidth / (5.1 * B))) : 1;
+  stage.style.setProperty("--s", s.toFixed(4));
+  $("#wide").setAttribute("aria-pressed", String(on));
+  $("#wide-text").textContent = on ? "cerca" : "ancho";
+  document.body.classList.toggle("is-wide", on);
+}
+$("#wide").addEventListener("click", () => {
+  setWide(!wide);
+  if (wide) scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+});
+addEventListener("resize", () => wide && setWide(true));
+
+/* ---------- La cámara: de la calle sube hasta el techo (como en el video) ---------- */
+
+function headerIn() {
+  if (reduceMotion) return document.body.classList.add("cam-done");
+  document.body.classList.add("cam");
+  nextFrame(() => document.body.classList.replace("cam", "cam-done"));
+}
+
+// La toma empieza abierta (se ve la calle) y se acerca mientras sube.
+const camStart = () => Math.min(0.82, Math.max(0.5, innerWidth / (2.4 * (building.offsetWidth || 1))));
+
+function panUp(c0) {
+  const body = document.body;
+  const from = scrollY;
+  const dur = 3400;
+  const t0 = performance.now();
+  let stop = false;
+  let titled = false;
+  const cancel = () => (stop = true);
+  const evs = ["wheel", "touchstart", "keydown", "pointerdown"];
+  evs.forEach((ev) => addEventListener(ev, cancel, { passive: true }));
+  const done = () => {
+    evs.forEach((ev) => removeEventListener(ev, cancel));
+    body.classList.remove("cam-run");
+    stage.style.removeProperty("--cam");
+    body.classList.replace("cam", "cam-done");
+  };
+  const frame = (now) => {
+    if (stop) return done();
+    const p = Math.min(1, (now - t0) / dur);
+    const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    scrollTo(0, from * (1 - e));
+    stage.style.setProperty("--cam", (c0 + (1 - c0) * e).toFixed(4));
+    if (p > 0.72 && !titled) {
+      titled = true; // el título se escribe mientras la cámara llega arriba
+      body.classList.replace("cam", "cam-done");
+    }
+    if (p < 1) requestAnimationFrame(frame);
+    else done();
+  };
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Intro: buzón → el sobre sale → vuela al centro → se abre → la carta ---------- */
 
 const INTRO_KEY = `ari-adviento-carta-${YEAR}`;
+const mailbox = $("#mailbox");
+const envelope = $("#envelope");
+const letter = $("#letter");
 $("#psst").textContent = C.intro.psst;
 $("#envelope-to").textContent = C.intro.sobre;
-$("#envelope-hint").textContent = C.intro.sobreHint;
 $("#letter-date").textContent = C.intro.fecha;
 $("#letter-text").textContent = C.intro.carta;
 $("#open-cal-text").textContent = C.intro.boton;
-$("#mailbox").innerHTML = `<svg viewBox="0 0 240 240" aria-hidden="true">
-  <ellipse class="mb-ground" cx="110" cy="226" rx="104" ry="12"/>
-  <rect class="mb-post" x="94" y="118" width="16" height="108" rx="2"/><rect class="mb-post2" x="104" y="118" width="6" height="108"/>
-  <path class="mb-body" d="M46 122V92Q46 66 76 66H140Q154 66 154 80V122Z"/>
-  <path class="mb-front" d="M46 122V92Q46 66 70 66Q60 72 60 94V122Z"/>
-  <g class="mb-letter"><rect x="22" y="78" width="40" height="26" rx="2" transform="rotate(-16 42 91)"/><path d="M24 81 42 93 60 79" transform="rotate(-16 42 91)" fill="none"/></g>
-  <path class="mb-snow" d="M50 74Q56 58 78 58H140Q156 58 157 74Q146 68 134 73Q120 66 106 73Q92 66 78 73Q64 67 50 74Z"/>
-  <ellipse class="mb-holly" cx="92" cy="58" rx="9" ry="4" transform="rotate(-25 92 58)"/><ellipse class="mb-holly" cx="110" cy="58" rx="9" ry="4" transform="rotate(25 110 58)"/>
-  <circle class="mb-berry" cx="100" cy="56" r="3"/><circle class="mb-berry" cx="105" cy="53" r="3"/><circle class="mb-berry" cx="96" cy="52" r="3"/>
-  <rect class="mb-flag" x="150" y="62" width="4" height="44"/><path class="mb-flag" d="M154 62h22v14h-22z"/>
-  ${bow(102, 132, 1.6)}
-  <circle class="mb-glow" cx="212" cy="88" r="22"/>
-  <path class="mb-lamp" d="M210 104h4v118h-4zM205 218h14v6h-14zM204 102h16l-2-4h-12z"/><path class="mb-lantern" d="M205 76h14l3 22h-20z"/><path class="mb-lamp" d="M203 74h18l-4-6h-10zM211 62h2v6h-2z"/>
-</svg>`;
+$("#mailbox-name").textContent = C.nombre;
 
 function lockIntro(lock) {
   document.body.classList.toggle("is-locked", lock);
@@ -304,67 +382,160 @@ function lockIntro(lock) {
   bar.hidden = lock;
 }
 
-$("#mailbox").addEventListener("click", () => {
-  music.start();
-  music.bells(6);
-  intro.dataset.step = "sobre";
-  setTimeout(() => $("#envelope").focus({ preventScroll: true }), 600);
+// El sobre empieza escondido dentro del buzón: --mx/--my = del centro de la pantalla a la boca del buzón.
+function aimMail() {
+  const r = $("img", mailbox).getBoundingClientRect();
+  if (!r.width) return;
+  mail.style.setProperty("--mx", `${Math.round(r.left + r.width * 0.5 - innerWidth / 2)}px`);
+  mail.style.setProperty("--my", `${Math.round(r.top + r.height * 0.32 - innerHeight * 0.45)}px`);
+}
+addEventListener("resize", () => !intro.hidden && aimMail());
+
+let hintTimer = 0;
+function say(text) {
+  hint.classList.remove("is-on");
+  clearTimeout(hintTimer);
+  if (!text) return;
+  hintTimer = setTimeout(() => {
+    hint.textContent = text;
+    hint.classList.add("is-on");
+  }, T(450));
+}
+
+function toStep(step) {
+  intro.dataset.step = step;
+  say({ sale: C.intro.sobreHint, sobre: C.intro.sobreHint, abre: C.intro.cartaHint }[step] || "");
+  envelope.tabIndex = step === "sale" || step === "sobre" ? 0 : -1;
+  letter.tabIndex = step === "abre" ? 0 : -1;
+}
+
+mailbox.addEventListener("animationend", () => mailbox.classList.remove("is-shake"));
+mailbox.addEventListener("click", () => {
+  const step = intro.dataset.step;
+  if (step === "buzon") {
+    music.start();
+    music.bells(6);
+    aimMail();
+    replay(mailbox, "is-shake");
+    toStep("sale");
+    setTimeout(() => envelope.focus({ preventScroll: true }), T(700));
+  } else if (step === "sale") mail.click();
 });
-$("#envelope").addEventListener("click", () => {
-  if (intro.dataset.step !== "sobre") return;
-  music.start();
-  music.gift();
-  intro.dataset.step = "carta";
-  setTimeout(() => {
-    intro.dataset.step = "leer";
-    $("#open-cal").hidden = false;
-    $("#open-cal").focus({ preventScroll: true });
-  }, reduceMotion ? 100 : 1300);
+
+mail.addEventListener("click", () => {
+  const step = intro.dataset.step;
+  if (step === "sale") {
+    music.ornament(1);
+    toStep("sobre");
+  } else if (step === "sobre") {
+    music.gift();
+    toStep("abre");
+    setTimeout(() => letter.focus({ preventScroll: true }), T(900));
+  } else if (step === "abre") {
+    music.ornament(3);
+    toStep("leer");
+    setTimeout(() => {
+      cta.hidden = false;
+      nextFrame(() => cta.classList.add("is-on"));
+      cta.focus({ preventScroll: true });
+    }, T(1350));
+  }
 });
-$("#open-cal").addEventListener("click", () => {
+letter.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  letter.click();
+});
+
+let firstVisit = true; // la cámara solo sube la primera vez (al releer la carta, no)
+cta.addEventListener("click", () => {
   ls.set(INTRO_KEY, "1");
   action("adviento_carta");
+  music.star();
   intro.classList.add("is-out");
+  setTimeout(() => (intro.hidden = true), T(1100));
   lockIntro(false);
-  scrollTo(0, 0);
-  setTimeout(() => (intro.hidden = true), reduceMotion ? 0 : 1100);
-});
-$("#reread").addEventListener("click", () => {
-  intro.hidden = false;
-  intro.classList.remove("is-out");
-  intro.dataset.step = "sobre";
-  $("#open-cal").hidden = true;
-  lockIntro(true);
+  if (!firstVisit || reduceMotion) {
+    scrollTo(0, 0);
+    return headerIn();
+  }
+  firstVisit = false;
+  // Empieza a nivel de la calle, con la calle completa, y sube acercándose al techo.
+  const c0 = camStart();
+  document.body.classList.add("cam", "cam-run");
+  stage.style.setProperty("--cam", c0.toFixed(4));
+  scrollTo(0, document.documentElement.scrollHeight);
+  setTimeout(() => panUp(c0), 1000);
 });
 
-/* ---------- Un día ---------- */
+$("#reread").addEventListener("click", () => {
+  if (EDITING) return;
+  firstVisit = false;
+  cta.hidden = true;
+  cta.classList.remove("is-on");
+  intro.hidden = false;
+  toStep("sobre");
+  void intro.offsetWidth;
+  intro.classList.remove("is-out");
+  lockIntro(true);
+  setTimeout(() => envelope.focus({ preventScroll: true }), T(600));
+});
+
+/* ---------- Un día: la ventana vuela al frente, se abren los postigos y sale el vale (o la notita) ---------- */
 
 const day = $("#day");
-const stage = $("#day-stage");
+const dayStage = $("#day-stage");
+const dayFront = $("#day-front");
 const dayHint = $("#day-hint");
 let current = 0;
-let opener = null;
+let busy = false;
+let closing = false;
 
-const dayName = (n) => `${n} de diciembre`;
+function sayDay(text) {
+  dayHint.classList.remove("is-on");
+  dayHint.textContent = text || "";
+  if (text) nextFrame(() => dayHint.classList.add("is-on"));
+}
 
-// En las ventanas que todavía no tocan no se pone nada adentro (ni escondido): sin spoilers.
-function bigWindow(n, { empty = false } = {}) {
-  const w = el("button", "bigwin");
-  w.type = "button";
-  const frame = el("span", "bigwin__frame");
-  const inside = el("span", "bigwin__in");
+// La ventana grande. En las que todavía no tocan no se pone nada adentro (ni escondido): sin spoilers.
+function bigWindow(n) {
   const d = C.dias[n - 1];
-  const peek = el("span", d.vale ? "peek peek--vale" : "peek peek--nota");
-  peek.append(el("span", "", d.vale || "una notita para ti"));
-  if (!empty) inside.append(peek);
-  frame.append(inside, el("span", "bigwin__sh bigwin__sh--l"), el("span", "bigwin__sh bigwin__sh--r"));
-  w.append(el("span", "bigwin__snow"), frame, el("span", "bigwin__box"));
-  return w;
+  const door = n === 24;
+  const bw = el("div", door ? "bw bw--door" : "bw");
+  bw.tabIndex = 0;
+  bw.setAttribute("role", "button");
+  bw.setAttribute("aria-label", unlocked(n) ? `Abrir el ${dayName(n)}` : `${dayName(n)}: todavía cerrada`);
+  let item = null;
+  if (unlocked(n)) {
+    item = el("span", `bw__item mini ${d.vale ? "mini--vale" : "mini--nota"}`);
+    item.append(el("b", "", d.vale ? UI.vale : "para ti"), el("span", "", d.vale || "una notita"));
+  }
+  if (door) {
+    bw.append(pic("puerta", "bw__door"), pic("puerta-luces", "lights"), el("span", "bw__light"));
+    if (item) bw.append(item);
+  } else {
+    const hole = el("span", "bw__hole");
+    hole.append(pic("ventana-dentro", "bw__in"), el("span", "bw__light"));
+    if (item) hole.append(item);
+    const left = el("span", "bw__sh bw__sh--l");
+    const right = el("span", "bw__sh bw__sh--r");
+    left.append(pic("postigo-izq"));
+    right.append(pic("postigo-der"));
+    bw.append(hole, pic("ventana-panel", "bw__frame"), left, right, pic("guirnalda", "bw__garland"));
+  }
+  bw.append(el("span", "bw__num", String(n)));
+  bw.addEventListener("click", () => tapWindow(n, bw));
+  bw.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    tapWindow(n, bw);
+  });
+  return bw;
 }
 
 function cardFor(n) {
   const d = C.dias[n - 1];
-  const wrap = el("div", "daycard");
+  const card = el("div", "card");
   if (d.vale) {
     const c = el("div", "coupon");
     const main = el("div", "coupon__main");
@@ -372,92 +543,199 @@ function cardFor(n) {
     if (d.mensaje) main.append(el("p", "coupon__note", d.mensaje));
     main.append(el("p", "coupon__from", `de ${C.firma}`));
     c.append(el("span", "coupon__side coupon__side--l", `No. ${String(n).padStart(2, "0")}`), main, el("span", "coupon__side coupon__side--r", "Vale ♥"));
-    wrap.append(c);
+    card.append(c);
   } else {
-    const c = el("div", "note");
+    const note = el("div", "note");
+    const body = el("div", "note__body");
     if (d.foto) {
       const img = el("img", "note__photo");
       img.alt = "";
       resolveMedia(d.foto).then((u) => (u ? (img.src = u) : img.remove()));
-      c.append(img);
+      body.append(img);
     }
-    c.append(el("p", "note__text", d.mensaje), el("p", "note__from", `— ${C.firma}`));
-    wrap.append(c);
+    body.append(el("p", "note__text", d.mensaje), el("p", "note__from", `— ${C.firma}`));
+    note.append(body);
+    card.append(note);
   }
   if (d.enlace) {
-    const a = el("a", "daycard__link", `${d.boton || "Abrir"} →`);
+    const a = el("a", "card__link", `${d.boton || "Abrir"} →`);
     a.href = d.enlace;
-    wrap.append(a);
+    card.append(a);
   }
-  return wrap;
+  const x = el("button", "card__x", "×");
+  x.type = "button";
+  x.setAttribute("aria-label", "Cerrar");
+  x.addEventListener("click", closeDay);
+  card.append(x);
+  return card;
 }
 
-function showCard(n, { animate = true } = {}) {
-  stage.replaceChildren(cardFor(n));
-  stage.classList.toggle("is-instant", !animate || reduceMotion);
-  dayHint.textContent = "";
-  markOpened(n);
-}
-
-function render(n, { fresh = false } = {}) {
+function render(n) {
   current = n;
   const d = C.dias[n - 1];
   $("#day-date").textContent = dayName(n);
   $("#day-song").textContent = unlocked(n) && d.cancion ? `♫ ${d.cancion}` : "";
   $("#day-prev").disabled = n <= 1;
   $("#day-next").disabled = n >= 24;
-  stage.classList.remove("is-instant");
+  dayStage.classList.toggle("is-door", n === 24);
+  const bw = bigWindow(n);
+  if (unlocked(n) && (EDITING || opened.has(n))) bw.classList.add("is-open");
+  dayStage.replaceChildren(bw);
+  dayFront.replaceChildren();
+  sayDay("");
+  return bw;
+}
 
+// El pedazo de la ventana grande que corresponde a la ventana de la fachada (el marco, o toda la puerta).
+function innerRect(bw) {
+  const b = dayStage.getBoundingClientRect();
+  if (bw.classList.contains("bw--door")) return { b, r: b };
+  return { b, r: { left: b.left + b.width * 0.0338, top: b.top + b.height * 0.0219, width: b.width * 0.9351 } };
+}
+// Transform que pone la ventana grande justo encima de la ventana de la fachada (para volar de una a otra).
+function flipFrom(bw, src) {
+  const r0 = src.getBoundingClientRect();
+  const { b, r } = innerRect(bw);
+  const k = r0.width / r.width;
+  return `translate(${r0.left - b.left - (r.left - b.left) * k}px, ${r0.top - b.top - (r.top - b.top) * k}px) scale(${k})`;
+}
+
+function nope(n, bw) {
+  replay(bw, "is-shake");
+  const left = daysUntil(n);
+  sayDay(`${UI.cerrada} ${dayName(n)}. Faltan ${left} ${left === 1 ? "día" : "días"}.`);
+}
+
+// Ya llegó la ventana al frente: según el día, se queda cerrada, invita a abrirla o saca su tarjeta.
+function arrive(n, bw) {
+  if (current !== n || !bw.isConnected) return;
+  if (!unlocked(n)) return nope(n, bw);
+  if (bw.classList.contains("is-open")) return setTimeout(() => current === n && !dayFront.firstElementChild && bw.isConnected && pullCard(n, bw), T(260));
+  sayDay(UI.tocar);
+}
+
+function tapWindow(n, bw) {
+  if (busy || closing || dayFront.firstElementChild) return;
   if (!unlocked(n)) {
-    const w = bigWindow(n, { empty: true });
-    w.classList.add("is-locked");
-    w.disabled = true;
-    const left = daysUntil(n);
-    stage.replaceChildren(w, el("p", "day__locked", `${UI.cerrada} ${dayName(n)}. Faltan ${left} ${left === 1 ? "día" : "días"}.`));
-    dayHint.textContent = "";
+    music.ornament(0);
+    return nope(n, bw);
+  }
+  if (!bw.classList.contains("is-open")) {
+    bw.classList.add("is-open");
+    music.ornament(n % 5);
+    sayDay(UI.sacar);
     return;
   }
-  if (opened.has(n) && !fresh) return showCard(n, { animate: false });
+  pullCard(n, bw);
+}
 
-  // Primera vez: la ventana se abre sola y adentro se asoma lo que hay; se toca para verlo.
-  const w = bigWindow(n);
-  stage.replaceChildren(w);
-  dayHint.textContent = UI.tocar;
-  setTimeout(() => {
-    w.classList.add("is-open");
-    music.ornament(n % 5);
-  }, reduceMotion ? 0 : 450);
-  w.addEventListener("click", () => {
-    music.gift();
-    showCard(n);
+// Lo de adentro sale volando y se hace grande: el vale (o la notita).
+function pullCard(n, bw) {
+  const item = $(".bw__item", bw);
+  const card = cardFor(n);
+  dayFront.replaceChildren(card);
+  sayDay("");
+  music.gift();
+  markOpened(n);
+  bw.classList.add("is-back");
+  if (reduceMotion || !item) return card.classList.add("is-in");
+  const a = item.getBoundingClientRect();
+  const b = card.getBoundingClientRect();
+  card.classList.add("is-flip");
+  card.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}) rotate(-4deg)`;
+  item.style.visibility = "hidden";
+  nextFrame(() => {
+    card.classList.remove("is-flip");
+    card.style.transform = "";
+    card.classList.add("is-in");
   });
 }
 
-function openDay(n, from) {
-  opener = from || null;
+function openDay(n) {
+  if (busy || closing || !day.hidden) return;
+  busy = true;
   music.start();
-  if (!unlocked(n)) {
-    action("adviento_cerrada");
-    from?.closest(".win")?.classList.remove("is-wiggle");
-    void from?.offsetWidth;
-    from?.closest(".win")?.classList.add("is-wiggle");
-  }
+  if (!unlocked(n)) action("adviento_cerrada");
+  const { li, btn } = wins[n - 1];
   day.hidden = false;
   document.body.classList.add("is-day");
-  render(n, { fresh: !opened.has(n) });
+  const bw = render(n);
+  li.classList.add("is-away");
+  if (!reduceMotion) {
+    bw.classList.add("is-flip");
+    bw.style.transform = flipFrom(bw, btn);
+    bw.getBoundingClientRect();
+  }
+  nextFrame(() => {
+    day.classList.add("is-in");
+    bw.classList.remove("is-flip");
+    bw.style.transform = "";
+  });
+  setTimeout(() => {
+    busy = false;
+    arrive(n, bw);
+  }, T(840));
   $("#day-close").focus({ preventScroll: true });
 }
 
 function closeDay() {
-  day.hidden = true;
-  document.body.classList.remove("is-day");
+  if (day.hidden || closing) return;
+  closing = true;
+  const n = current;
+  const { li, btn } = wins[n - 1];
+  const bw = dayStage.firstElementChild;
+  const card = dayFront.firstElementChild;
+
+  // Detrás del fondo (opaco) se acomoda la página para que la ventana de ese día quede a la vista.
+  const r = btn.getBoundingClientRect();
+  if (r.top < 70 || r.bottom > innerHeight - 90) scrollBy(0, r.top + r.height / 2 - innerHeight / 2);
+  // La fachada ya la muestra como quedó (abierta o no), sin animar: la grande aterriza encima.
+  li.classList.add("is-away", "no-anim");
   paintWindows();
-  opener?.focus({ preventScroll: true });
+
+  card?.classList.add("is-out");
+  day.classList.remove("is-in");
+  sayDay("");
+  if (bw && !reduceMotion) {
+    if (!opened.has(n) && !EDITING) bw.classList.remove("is-open"); // si no sacó nada, los postigos se cierran
+    bw.classList.remove("is-back", "is-shake");
+    bw.style.transform = flipFrom(bw, btn);
+  }
+  setTimeout(() => {
+    day.hidden = true;
+    document.body.classList.remove("is-day");
+    dayStage.replaceChildren();
+    dayFront.replaceChildren();
+    li.classList.remove("is-away");
+    nextFrame(() => li.classList.remove("no-anim"));
+    if (justOpened.delete(n)) {
+      replay(li, "is-fresh");
+      setTimeout(() => li.classList.remove("is-fresh"), 2400);
+    }
+    closing = false;
+    btn.focus({ preventScroll: true });
+  }, T(780));
 }
-const go = (delta) => {
-  const n = Math.min(24, Math.max(1, current + delta));
-  if (n !== current) render(n, { fresh: !opened.has(n) });
-};
+
+function go(delta) {
+  const n = current + delta;
+  if (n < 1 || n > 24 || busy || closing || day.hidden) return;
+  busy = true;
+  const out = delta > 0 ? "is-leaving-l" : "is-leaving-r";
+  const into = delta > 0 ? "is-entering-l" : "is-entering-r";
+  dayStage.classList.add(out);
+  dayFront.classList.add(out);
+  setTimeout(() => {
+    const bw = render(n);
+    dayStage.classList.remove(out);
+    dayFront.classList.remove(out);
+    dayStage.classList.add(into);
+    dayStage.getBoundingClientRect();
+    dayStage.classList.remove(into);
+    busy = false;
+    setTimeout(() => arrive(n, bw), T(420));
+  }, T(280));
+}
 
 $("#day-close").addEventListener("click", closeDay);
 $("#day-prev").addEventListener("click", () => go(-1));
@@ -483,10 +761,18 @@ day.addEventListener("pointerup", (e) => {
     go(dx < 0 ? 1 : -1);
   }
 });
-day.addEventListener("click", (e) => {
-  if (swiped) return e.stopPropagation();
-  if (e.target === day) closeDay(); // tocar fuera de la tarjeta cierra
-}, true);
+day.addEventListener(
+  "click",
+  (e) => {
+    if (swiped) return e.stopPropagation();
+    // Con la tarjeta afuera, tocar fuera de ella cierra.
+    if (dayFront.firstElementChild && !e.target.closest(".card, .day__nav, .day__close")) {
+      e.stopPropagation();
+      closeDay();
+    }
+  },
+  true
+);
 
 /* ---------- Arranque ---------- */
 
@@ -499,6 +785,7 @@ function introPreview() {
     ed(el("p", "intro-edit__psst", C.intro.psst), "intro.psst"),
     ed(el("p", "intro-edit__to", C.intro.sobre), "intro.sobre"),
     ed(el("p", "intro-edit__small", C.intro.sobreHint), "intro.sobreHint"),
+    ed(el("p", "intro-edit__small", C.intro.cartaHint), "intro.cartaHint"),
     ed(el("p", "intro-edit__small", C.intro.fecha), "intro.fecha"),
     ed(el("p", "intro-edit__letter", C.intro.carta), "intro.carta"),
     ed(el("p", "cta intro-edit__cta", C.intro.boton), "intro.boton"),
@@ -515,7 +802,11 @@ if (EDITING) {
   // Ya leyó la carta antes: directo al calendario.
   intro.hidden = true;
   lockIntro(false);
+  headerIn();
 } else {
+  intro.hidden = false;
   lockIntro(true);
+  aimMail();
+  intro.classList.add("is-ready"); // ya hay textos: sale la burbuja
 }
 markRendered("adviento");

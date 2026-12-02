@@ -99,10 +99,12 @@ npx serve .
 
 ## Calendario de adviento (`adviento.html`)
 
-- **Intro:** un buzón con nieve. Al tocarlo sale un sobre "Para Ari"; al abrirlo se lee una carta y aparece "Abrir tu calendario". La carta sale solo la primera vez (en ese dispositivo); después se puede releer con "Releer la carta".
-- **El calendario:** un edificio nevado con techo de pizarra, guirnaldas y 24 ventanitas desordenadas. La ventana N se abre el N de diciembre de `anio` (hora del dispositivo). La de hoy brilla y queda entreabierta; las que ya pasaron se pueden abrir cuando quiera; si toca una que todavía no toca, la ventana tiembla y sale "¡Sin trampas!".
-- **Cada día:** al abrir la ventana sale un **vale** (cupón con su número) o una **notita** (con foto opcional). Debajo dice qué canción "suena hoy". La 24 lleva el botón a `navidad.html`, el regalo de Nochebuena.
-- **Cielo:** cambia solo según la hora (amanecer, día, atardecer, noche, con luces en las ventanas) y se puede elegir abajo.
+- **Ilustraciones:** acuarelas pintadas con Stitch, en `assets/adviento/` (buzón, farol, sobre, techo, ventana con postigos, puerta, casas, árbol, trineo, nieve…). Las que llevan `-luces` son solo las luces, que se encienden de noche.
+- **Intro:** un buzón rosa con nieve y "psst… hay algo en el buzón". Al tocarlo el sobre salta del buzón; al tocarlo vuela al centro con "Para Ari"; al tocarlo otra vez sale la carta, y al tocar la carta se pone al frente y aparece "Abrir tu calendario". La carta sale solo la primera vez (en ese dispositivo); después se puede releer con "Releer la carta".
+- **La cámara:** la primera vez la toma empieza abajo con toda la calle y sube acercándose hasta el techo, donde se escribe el título.
+- **El calendario:** una calle nevada (casas, pastelería, árbol, faroles con su luz, trineo) y un edificio rosa con techo de pizarra, guirnaldas y 24 ventanas con postigos, revueltas como en el video (las de los vecinos siempre están encendidas). La ventana N se abre el N de diciembre de `anio` (hora del dispositivo); la de hoy brilla. La 24 es la puerta. Con "⇄ ancho" se ve toda la calle.
+- **Cada día:** la ventana vuela al frente, se abren los postigos y adentro está el **vale** (cupón con su número) o la **notita** (con borde festoneado y foto opcional); al tocarlo sale volando y se hace grande. Al cerrar, la ventana regresa a su lugar ya encendida. Se puede pasar de un día a otro con ‹ › o deslizando. Si toca una que todavía no toca, la ventana tiembla y sale "¡Sin trampas!". La 24 lleva el botón a `navidad.html`, el regalo de Nochebuena.
+- **Cielo:** cambia solo según la hora (amanecer, día, atardecer, noche con luna, estrellas y luces en las ventanas) y se puede elegir abajo. Abajo también dice qué canción "suena hoy".
 - **Lo que ya abrió** se guarda en su dispositivo y en `usuarios/{uid}.adviento.{año}.{día}` (con la fecha y hora), así no se pierde si cambia de teléfono.
 - **Textos:** todo se edita en el modo edición (los 24 días son una lista fija: vale, mensaje, foto, canción y botón opcional). Si "Vale por…" queda vacío, ese día es una notita. Los de respaldo están en `js/adviento-contenido.js`. En el modo edición todas las ventanas se pueden abrir para revisarlas y no se marca nada como abierto.
 - **Música:** "Noche de paz" como caja musical (la misma de Navidad) o la canción que subas en Ajustes > Música.
