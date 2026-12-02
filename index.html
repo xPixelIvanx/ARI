@@ -25,7 +25,7 @@
       <div class="ring" id="ring">
 
         <!-- 1. El regalo actual -->
-        <section class="slide" aria-roledescription="diapositiva" aria-label="1 de 3">
+        <section class="slide" data-stat="regalo" aria-roledescription="diapositiva" aria-label="1 de 5">
           <div class="card card--gift">
             <span class="card__mono">A</span>
             <h1 class="card__title" data-ed="gift.title">Tengo algo para ti</h1>
@@ -35,7 +35,7 @@
         </section>
 
         <!-- 2. Cuenta regresiva a la propuesta -->
-        <section class="slide" aria-roledescription="diapositiva" aria-label="2 de 3">
+        <section class="slide" data-stat="cuenta_regresiva" aria-roledescription="diapositiva" aria-label="2 de 5">
           <div class="card card--timer">
             <!-- Mientras corre el tiempo -->
             <div class="card__count" data-t="count">
@@ -58,16 +58,39 @@
           </div>
         </section>
 
-        <!-- 3. Próximamente -->
-        <section class="slide" aria-roledescription="diapositiva" aria-label="3 de 3">
+        <!-- 3. Navidad: cuenta regresiva a Nochebuena (fecha editable en el modo edición > Ajustes) -->
+        <section class="slide" data-stat="navidad" aria-roledescription="diapositiva" aria-label="3 de 5">
+          <div class="card card--xmas">
+            <span class="xmas__snow" aria-hidden="true"></span>
+            <svg class="xmas__garland" viewBox="0 0 290 70" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-4 6 Q72 44 145 14 Q218 44 294 6" />
+            </svg>
+            <span class="xmas__orn xmas__orn--a" aria-hidden="true"></span>
+            <span class="xmas__orn xmas__orn--b" aria-hidden="true"></span>
+            <span class="xmas__orn xmas__orn--c" aria-hidden="true"></span>
+            <p class="card__kicker" data-ed="navidad.kicker">Nuestra primera</p>
+            <h2 class="xmas__word" data-ed="navidad.word">Navidad</h2>
+            <p class="card__text" data-ed="navidad.text">Un regalo para abrir en Nochebuena.</p>
+            <div class="timer timer--xmas" data-t="xcount">
+              <div class="timer__unit"><span data-t="xdays">--</span><small>días</small></div>
+              <div class="timer__unit"><span data-t="xhours">--</span><small>horas</small></div>
+              <div class="timer__unit"><span data-t="xmins">--</span><small>min</small></div>
+              <div class="timer__unit"><span data-t="xsecs">--</span><small>seg</small></div>
+            </div>
+            <a class="btn" href="navidad.html" data-t="xlink" data-ed="navidad.btn" hidden>Abrir</a>
+          </div>
+        </section>
+
+        <!-- 4. Próximamente -->
+        <section class="slide" data-stat="proximamente" aria-roledescription="diapositiva" aria-label="4 de 5">
           <div class="card card--soon">
             <span class="card__sheen" aria-hidden="true"></span>
             <h2 class="soon__word" data-ed="soon.word">Próximamente</h2>
           </div>
         </section>
 
-        <!-- 4. Wrapped: sus premios del año (se abre en año nuevo) -->
-        <section class="slide" aria-roledescription="diapositiva" aria-label="4 de 4">
+        <!-- 5. Wrapped: sus premios del año (se abre en año nuevo) -->
+        <section class="slide" data-stat="wrapped" aria-roledescription="diapositiva" aria-label="5 de 5">
           <div class="card card--wrapped">
             <p class="card__kicker" data-ed="wrapped.kicker">Tu año en Ari</p>
             <h2 class="wrapped__word" data-ed="wrapped.word">Wrapped</h2>

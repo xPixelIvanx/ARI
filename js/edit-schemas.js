@@ -12,6 +12,7 @@ export const PAGES = [
   ["Inicio", "index.html"],
   ["Regalo", "regalo.html"],
   ["Próximo", "proximo.html"],
+  ["Navidad", "navidad.html"],
   ["Wrapped", "wrapped.html"],
   ["Panel", "admin.html"],
 ];
@@ -164,6 +165,49 @@ export default {
     ],
   },
 
+  navidad: {
+    lists: {
+      adornos: {
+        label: "adorno",
+        fixed: true,
+        fields: [
+          { k: "titulo", label: "Título" },
+          { k: "texto", label: "Texto", type: "textarea", rows: 3 },
+        ],
+      },
+      "carta.parrafos": { label: "párrafo", new: "Escribe aquí.", rows: 4 },
+      "regalos.lista": {
+        label: "regalo",
+        new: { titulo: "Algo especial", texto: "Escribe aquí cómo se canjea." },
+        fields: [
+          { k: "titulo", label: "Vale por…" },
+          { k: "texto", label: "Detalle", type: "textarea", rows: 2 },
+        ],
+      },
+      "santa.lista": { label: "deseo", new: "Un deseo más.", rows: 2 },
+    },
+    settings: [
+      {
+        title: "Nombres",
+        fields: [
+          { path: "nombre", label: "Su nombre" },
+          { path: "firma", label: "Firma" },
+        ],
+      },
+      { title: "Frase de la intro", fields: [{ path: "frase", type: "textarea", rows: 2 }] },
+      { title: "Los 5 adornos del árbol", fields: [{ path: "adornos", type: "list" }] },
+      {
+        title: "Cuando se enciende la estrella",
+        fields: [
+          { path: "estrella.titulo", label: "Título (después va su nombre)" },
+          { path: "estrella.texto", label: "Texto", type: "textarea", rows: 2 },
+        ],
+      },
+      { title: "Deseos de la carta a Santa", fields: [{ path: "santa.lista", type: "list" }] },
+      { title: "Música", fields: [{ path: "musica", label: "Canción de fondo (si no hay, suena “Noche de paz”)", type: "audio" }] },
+    ],
+  },
+
   wrapped: {
     lists: {},
     settings: [{ title: "Mensaje final", fields: [{ path: "outro", label: "Mensaje", type: "textarea", rows: 4 }, { path: "firma", label: "Firma" }] }],
@@ -173,6 +217,13 @@ export default {
     lists: {},
     settings: [
       { title: "Cuenta regresiva", fields: [{ path: "propuesta", label: "Fecha y hora de la propuesta", type: "datetime" }] },
+      {
+        title: "Navidad",
+        fields: [
+          { path: "navidad", label: "Cuándo se abre el regalo de Navidad", type: "datetime" },
+          { path: "navidadVisible", label: "Desde cuándo se ve la tarjeta (con su cuenta regresiva)", type: "datetime" },
+        ],
+      },
       { title: "Wrapped", fields: [{ path: "wrapped", label: "Cuándo se abre el Wrapped", type: "datetime" }] },
     ],
   },

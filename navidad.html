@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#08130F" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Feliz Navidad</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 27 27H5z' fill='%231F6B45'/%3E%3Ccircle cx='16' cy='4' r='3' fill='%23E9C46A'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/navidad.css" />
+  <script type="module" src="js/navidad.js"></script>
+  <link rel="stylesheet" href="css/auth.css" />
+  <script type="module" src="js/session.js" data-page="navidad"></script>
+</head>
+<body class="is-locked">
+  <div class="progress" id="progress" aria-hidden="true"><span></span></div>
+  <a class="back" href="index.html" aria-label="Volver al carrusel"><span aria-hidden="true">←</span><span class="back__label">Volver</span></a>
+  <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+  <!-- Intro: el árbol apagado. Cada toque cuelga un adorno; al final se enciende la estrella. -->
+  <section class="intro" id="intro" aria-label="Introducción">
+    <div class="intro__top">
+      <p class="intro__line is-in" id="intro-line"></p>
+
+      <article class="reason" id="reason" aria-live="polite">
+        <p class="reason__num" id="reason-num"></p>
+        <h2 class="reason__title" id="reason-title"></h2>
+        <p class="reason__text" id="reason-text"></p>
+      </article>
+
+      <div class="intro__end" id="intro-end">
+        <h2 class="intro__end-title" id="end-title"></h2>
+        <p class="intro__end-text" id="end-text"></p>
+      </div>
+    </div>
+
+    <button class="tree" id="tree" type="button" aria-label="Toca el árbol para colgar un adorno"></button>
+
+    <div class="intro__bottom">
+      <p class="intro__hint" id="hint"></p>
+      <button class="enter" id="enter" type="button" hidden></button>
+    </div>
+  </section>
+
+  <!-- Contenido: se desbloquea al entrar -->
+  <main class="page" id="page" inert data-ed-root>
+    <header class="hero">
+      <p class="eyebrow reveal" data-ed="ui.para"></p>
+      <h1 class="hero__name reveal" id="hero-name" data-ed="nombre"></h1>
+      <p class="hero__sub reveal" data-ed="ui.heroSub"></p>
+      <a class="scroll-cue reveal" href="#carta">Sigue bajando</a>
+    </header>
+
+    <!-- Carta con estampilla -->
+    <section class="section" id="carta">
+      <div class="section__head reveal">
+        <span class="section__num">01</span>
+        <h2 class="section__title" data-ed="carta.titulo"></h2>
+        <p class="section__lead" data-ed="carta.texto"></p>
+      </div>
+      <article class="postcard reveal">
+        <div class="postcard__stamp" aria-hidden="true">
+          <svg viewBox="0 0 40 48"><path d="M20 6 31 26h-5l7 12H7l7-12H9z" fill="#2E7D52"/><rect x="18" y="38" width="4" height="5" fill="#8A5A2B"/><circle cx="20" cy="6" r="2.6" fill="#E9C46A"/><circle cx="16" cy="22" r="1.6" fill="#D94F4F"/><circle cx="24" cy="30" r="1.6" fill="#E9C46A"/><circle cx="15" cy="34" r="1.6" fill="#F3ECF1"/></svg>
+        </div>
+        <p class="postcard__mark"><span data-ed="carta.sello"></span></p>
+        <p class="postcard__greeting" data-ed="carta.saludo"></p>
+        <div class="postcard__body" id="letter" data-ed-list="carta.parrafos"></div>
+        <p class="postcard__sign" data-ed="firma"></p>
+      </article>
+    </section>
+
+    <!-- Regalos con vales -->
+    <section class="section" id="regalos">
+      <div class="section__head reveal">
+        <span class="section__num">02</span>
+        <h2 class="section__title" data-ed="regalos.titulo"></h2>
+        <p class="section__lead" data-ed="regalos.texto"></p>
+      </div>
+      <ul class="gifts" id="gifts" data-ed-list="regalos.lista"></ul>
+      <p class="gifts__done" id="gifts-done" data-ed="regalos.cierre" hidden></p>
+    </section>
+
+    <!-- Carta a Santa -->
+    <section class="section" id="santa">
+      <div class="section__head reveal">
+        <span class="section__num">03</span>
+        <h2 class="section__title" data-ed="santa.titulo"></h2>
+        <p class="section__lead" data-ed="santa.texto"></p>
+      </div>
+      <div class="wish reveal" id="wish">
+        <p class="wish__hello" data-ed="santa.saludo"></p>
+        <ol class="wish__list" id="wish-list" data-ed-list="santa.lista"></ol>
+        <div class="wish__end" id="wish-end">
+          <p class="wish__ps" data-ed="santa.cierre"></p>
+          <p class="wish__ps-text" data-ed="santa.cierreTexto"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Esfera de nieve -->
+    <section class="section globe-sec" id="esfera">
+      <div class="section__head reveal">
+        <span class="section__num">04</span>
+        <h2 class="section__title" data-ed="esfera.titulo"></h2>
+        <p class="section__lead" data-ed="esfera.texto"></p>
+      </div>
+      <div class="globe reveal" id="globe-wrap">
+        <button class="globe__glass" id="globe" type="button" aria-label="Agitar la esfera">
+          <svg class="globe__scene" viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="g-tree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F8A5A"/><stop offset="1" stop-color="#14492F"/></linearGradient>
+            </defs>
+            <ellipse cx="100" cy="176" rx="82" ry="22" fill="#F4F1F6"/>
+            <g class="globe__house">
+              <path d="M38 150 L62 128 L86 150 Z" fill="#9B4563"/>
+              <rect x="44" y="150" width="36" height="26" fill="#E9DCCB"/>
+              <rect x="57" y="160" width="10" height="16" fill="#6B3B2A"/>
+              <rect class="globe__window" x="70" y="156" width="7" height="7" fill="#FFD77A"/>
+              <path d="M38 150 L62 128 L86 150" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+            </g>
+            <g class="globe__pine">
+              <path d="M140 92 L162 132 H118 Z M140 112 L168 156 H112 Z M140 132 L172 178 H108 Z" fill="url(#g-tree)"/>
+              <circle cx="140" cy="90" r="4" fill="#E9C46A"/>
+              <circle cx="132" cy="128" r="2.4" fill="#D94F4F"/><circle cx="150" cy="146" r="2.4" fill="#E9C46A"/><circle cx="128" cy="164" r="2.4" fill="#F3ECF1"/><circle cx="154" cy="170" r="2.4" fill="#D94F4F"/>
+            </g>
+          </svg>
+          <span class="globe__msg" id="globe-msg" data-ed="esfera.dentro"></span>
+          <canvas class="globe__snow" id="globe-snow"></canvas>
+          <span class="globe__shine" aria-hidden="true"></span>
+        </button>
+        <div class="globe__base" aria-hidden="true"><span></span></div>
+        <p class="globe__hint" id="globe-hint" aria-live="polite" data-ed="esfera.hint"></p>
+      </div>
+
+      <div class="finale" id="finale" hidden aria-live="polite">
+        <p class="finale__big" data-ed="final.grande"></p>
+        <p class="finale__text" data-ed="final.texto"></p>
+        <p class="finale__sign" data-ed="firma"></p>
+      </div>
+    </section>
+  </main>
+
+  <button class="music" id="music" type="button" aria-label="Reproducir música" aria-pressed="false" hidden>
+    <span class="music__bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+  </button>
+</body>
+</html>

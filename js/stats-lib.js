@@ -1,13 +1,20 @@
 // Utilidades compartidas por el panel de admin y el Wrapped: nombres legibles, formatos y premios (de broma).
 // Los datos vienen del documento usuarios/{uid} que escribe js/session.js.
 
-export const PAGE_NAMES = { index: "El carrusel", regalo: "El regalo", proximo: "La pregunta", wrapped: "El Wrapped", admin: "Panel" };
+export const PAGE_NAMES = { index: "El carrusel", regalo: "El regalo", proximo: "La pregunta", navidad: "Navidad", wrapped: "El Wrapped", admin: "Panel" };
 
 export const SECTION_NAMES = {
   index_regalo: "Carrusel · el regalo",
   index_cuenta_regresiva: "Carrusel · la cuenta regresiva",
+  index_navidad: "Carrusel · Navidad",
   index_proximamente: "Carrusel · próximamente",
   index_wrapped: "Carrusel · el Wrapped",
+  navidad_intro: "Navidad · el árbol",
+  navidad_inicio: "Navidad · el inicio",
+  navidad_carta: "Navidad · la carta",
+  navidad_regalos: "Navidad · los regalos",
+  navidad_santa: "Navidad · la carta a Santa",
+  navidad_esfera: "Navidad · la esfera de nieve",
   regalo_intro: "Regalo · la intro",
   regalo_inicio: "Regalo · el inicio",
   regalo_carta: "Regalo · la carta",
@@ -40,6 +47,9 @@ export const ACTION_NAMES = {
   proximo_rascado: "Rascó la pregunta final",
   proximo_no: "Le dio a “No”",
   proximo_si: "Dijo que sí",
+  navidad_arbol: "Encendió el árbol de Navidad",
+  navidad_regalo: "Abrió un regalo de Navidad",
+  navidad_esfera: "Agitó la esfera de nieve",
 };
 
 export const sectionName = (key) => SECTION_NAMES[key] || key.replace(/_/g, " · ");
@@ -139,6 +149,10 @@ export function awards(d = {}) {
     list.push({ emoji, title, sub, detail: `Su hora favorita: ${hourLabel(hr)}` });
   }
   if ((a.proximo_si || 0) >= 1) list.push({ emoji: "💍", title: "Respuesta del año", sub: "Dijo que sí. Sin comentarios.", detail: "Sí ❤️" });
+  if ((a.navidad_regalo || 0) >= 1)
+    list.push({ emoji: "🎁", title: "Abre-regalos express", sub: "No esperó ni a que terminara de cantar el villancico.", detail: `${a.navidad_regalo} ${a.navidad_regalo === 1 ? "regalo" : "regalos"}` });
+  if ((a.navidad_esfera || 0) >= 1)
+    list.push({ emoji: "❄️", title: "Agitadora oficial de esferas", sub: "Hizo nevar hasta encontrar el mensaje.", detail: "Nevada completa" });
   return list;
 }
 

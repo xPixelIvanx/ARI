@@ -1,7 +1,10 @@
 import { applyStatic, loadContent, markRendered } from "./content.js";
 
 // Textos y fecha editables por la cuenta admin (modo edición); si no hay nada publicado se usa lo escrito aquí.
-const CONTENT = await loadContent({ propuesta: "2026-10-23T11:00:00", wrapped: "2027-01-01T00:00:00" }, "index");
+const CONTENT = await loadContent(
+  { propuesta: "2026-10-23T11:00:00", wrapped: "2027-01-01T00:00:00", navidad: "2026-12-24T00:00:00", navidadVisible: "2026-12-01T00:00:00" },
+  "index"
+);
 applyStatic(CONTENT);
 
 // Fecha de la propuesta: viernes 23 de octubre de 2026, 11:00 am (hora local del dispositivo).
@@ -22,10 +25,16 @@ try {
 } catch {}
 if (!isAdminHint && Date.now() < WRAPPED_VISIBLE_FROM) document.querySelector(".card--wrapped")?.closest(".slide")?.remove();
 
+// Navidad: la tarjeta aparece desde "navidadVisible" (con su cuenta regresiva) y se abre en "navidad".
+// Las dos fechas se cambian en el modo edición > Ajustes. El admin la ve siempre.
+const NAVIDAD = new Date(CONTENT.navidad);
+const NAVIDAD_VISIBLE_FROM = new Date(CONTENT.navidadVisible).getTime() || 0;
+if (!isAdminHint && Date.now() < NAVIDAD_VISIBLE_FROM) document.querySelector(".card--xmas")?.closest(".slide")?.remove();
+
 // ---------- Anillo: los folletos + sus clones ----------
 const originals = [...ring.children];
 const CARDS = originals.length; // folletos reales
-const COPIES = 2; // 3 reales + 3 clones = 6 posiciones en el círculo
+const COPIES = 2; // cada folleto real tiene un clon: 5 reales + 5 clones = 10 posiciones en el círculo
 
 for (let c = 1; c < COPIES; c++) {
   originals.forEach((orig) => {
@@ -93,7 +102,8 @@ function updateActive() {
   const front = mod(Math.round(target));
   if (front === active) return;
   active = front;
-  scene.dataset.front = String(front % CARDS); // lo lee session.js para las estadísticas
+  scene.dataset.front = String(front % CARDS);
+  scene.dataset.frontName = originals[front % CARDS].dataset.stat || ""; // lo lee session.js para las estadísticas
   slots.forEach((slot, i) => slot.toggleAttribute("inert", i !== front));
 }
 
@@ -224,6 +234,29 @@ function wrappedTick() {
 }
 const wrappedId = setInterval(wrappedTick, 60000);
 wrappedTick();
+
+// Navidad: al llegar la fecha se quita la cuenta regresiva y aparece "Abrir".
+function navidadTick() {
+  const ms = NAVIDAD - Date.now();
+  if (Number.isNaN(ms)) return; // fecha vacía o mal escrita: se queda en "--"
+  if (ms <= 0) {
+    document.querySelectorAll('[data-t="xcount"]').forEach((el) => (el.hidden = true));
+    document.querySelectorAll('[data-t="xlink"]').forEach((el) => {
+      el.hidden = false;
+      el.closest(".card")?.classList.add("is-ready");
+    });
+    clearInterval(navidadId);
+    if (ready) measure();
+    return;
+  }
+  const total = Math.floor(ms / 1000);
+  setAll("xdays", Math.floor(total / 86400));
+  setAll("xhours", pad(Math.floor((total % 86400) / 3600)));
+  setAll("xmins", pad(Math.floor((total % 3600) / 60)));
+  setAll("xsecs", pad(total % 60));
+}
+const navidadId = setInterval(navidadTick, 1000);
+navidadTick();
 
 addEventListener("resize", measure);
 document.fonts?.ready.then(measure);

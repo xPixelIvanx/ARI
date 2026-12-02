@@ -355,6 +355,128 @@ body::after {
 .wrapped__count b { color: var(--gold); font-variant-numeric: tabular-nums; }
 .wrapped__count[hidden] { display: none; }
 
+/* 5) Navidad: noche de pino, nieve que cae, guirnalda con esferas */
+.card--xmas {
+  color: var(--text);
+  padding-inline: 18px;
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(233, 196, 106, 0.16), transparent 70%),
+    radial-gradient(70% 45% at 50% 100%, rgba(200, 50, 62, 0.28), transparent 70%),
+    linear-gradient(170deg, #12342A, #081510);
+  border: 1px solid rgba(233, 196, 106, 0.32);
+  box-shadow: 0 30px 70px -25px rgba(0, 0, 0, 0.9), 0 0 80px -30px rgba(200, 50, 62, 0.55);
+}
+.card--xmas::before { border-color: rgba(233, 196, 106, 0.22); }
+.card--xmas .card__kicker { color: var(--gold); position: relative; }
+.card--xmas .card__text { color: var(--text-soft); position: relative; margin-bottom: 20px; }
+
+/* Nieve: dos capas de copos que bajan a distinta velocidad */
+.xmas__snow,
+.xmas__snow::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 18%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1.2px 1.2px at 32% 62%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(2px 2px at 54% 32%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.3px 1.3px at 76% 76%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.8px 1.8px at 88% 12%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.1px 1.1px at 44% 90%, rgba(255, 255, 255, 0.6), transparent);
+  background-size: 100% 160px;
+  animation: xmas-snow 9s linear infinite;
+}
+.xmas__snow::after {
+  content: "";
+  background-size: 100% 230px;
+  background-position: 37px 0;
+  opacity: 0.6;
+  animation-duration: 15s;
+}
+@keyframes xmas-snow {
+  to { background-position-y: 160px; }
+}
+.xmas__snow::after { animation-name: xmas-snow-2; }
+@keyframes xmas-snow-2 {
+  from { background-position: 37px 0; }
+  to { background-position: 37px 230px; }
+}
+
+/* Guirnalda arriba, con tres esferas colgando */
+.xmas__garland {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 70px;
+  pointer-events: none;
+}
+.xmas__garland path {
+  fill: none;
+  stroke: #2F8A5A;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 2 5;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+.xmas__orn {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  background: rgba(233, 196, 106, 0.55);
+  transform-origin: 50% 0;
+  animation: xmas-swing 3.4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.xmas__orn::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: var(--s, 22px);
+  height: var(--s, 22px);
+  margin-left: calc(var(--s, 22px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--hi), var(--c) 70%);
+  box-shadow: 0 0 18px -2px var(--c), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+.xmas__orn--a { left: 22%; height: 46px; --c: #C8323E; --hi: #FF9C9C; animation-delay: -1s; }
+.xmas__orn--b { left: 50%; height: 26px; --c: #D9A62E; --hi: #FFF0B0; --s: 18px; animation-delay: -2.2s; }
+.xmas__orn--c { left: 78%; height: 40px; --c: #CF6A8A; --hi: #FFC6D6; --s: 20px; }
+@keyframes xmas-swing {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(7deg); }
+}
+
+.xmas__word {
+  position: relative;
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(40px, 13vw, 58px);
+  line-height: 1;
+  background: linear-gradient(100deg, #FFFFFF 10%, var(--gold-soft) 55%, #F2A0A6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(233, 196, 106, 0.35));
+}
+
+.timer--xmas { position: relative; margin-bottom: 4px; }
+.timer--xmas .timer__unit { border-color: rgba(200, 50, 62, 0.4); background: rgba(255, 255, 255, 0.05); }
+.timer--xmas .timer__unit span { color: #FFF4E0; text-shadow: 0 0 20px rgba(242, 160, 166, 0.45); }
+.timer--xmas[hidden] { display: none; }
+
+.card--xmas .btn {
+  position: relative;
+  margin-top: 4px;
+  background: linear-gradient(135deg, #D8434E, #A82332);
+  box-shadow: 0 12px 30px -10px rgba(200, 50, 62, 0.75);
+}
+.card--xmas:not(.is-ready) .timer--xmas + .btn { margin-top: 14px; } /* el admin ve los dos */
+.card--xmas.is-ready .xmas__word { animation: ready-in 0.9s var(--ease) both; }
+
 /* ---------- Botones ---------- */
 .btn {
   display: inline-block;
@@ -467,5 +589,8 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card__flower { animation: none; }
+  .card__flower,
+  .xmas__snow,
+  .xmas__snow::after,
+  .xmas__orn { animation: none; }
 }

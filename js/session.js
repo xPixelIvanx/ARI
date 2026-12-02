@@ -12,11 +12,12 @@ const SECTIONS = {
     ["inicio", "header.hero"], ["historia", "#historia"], ["antes", "#antes"], ["ensenaste", "#ensenaste"],
     ["planes", "#planes"], ["promesas", "#promesas"], ["futuro", "#futuro"], ["pregunta", "#pregunta"],
   ],
+  navidad: [["inicio", "header.hero"], ["carta", "#carta"], ["regalos", "#regalos"], ["santa", "#santa"], ["esfera", "#esfera"]],
 };
-const CAROUSEL = ["regalo", "cuenta_regresiva", "proximamente", "wrapped"];
 
 function currentSection() {
-  if (PAGE === "index") return CAROUSEL[Number(document.getElementById("scene")?.dataset.front)] ?? null;
+  // En el carrusel, cada folleto dice su nombre (data-stat) y js/carousel.js deja el del que está al frente.
+  if (PAGE === "index") return document.getElementById("scene")?.dataset.frontName || null;
   if (document.body.classList.contains("is-locked")) return "intro";
   const mid = innerHeight / 2;
   for (const [id, sel] of SECTIONS[PAGE] || []) {

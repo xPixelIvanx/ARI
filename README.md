@@ -82,14 +82,23 @@ npx serve .
 
 ## Carrusel y página de la propuesta
 
-- `index.html` es un carrusel 3D con 3 folletos: el regalo (`regalo.html`), una cuenta regresiva y "Próximamente". La fecha de la cuenta regresiva está en `js/carousel.js` (`PROPUESTA`).
+- `index.html` es un carrusel 3D con 5 folletos: el regalo (`regalo.html`), la cuenta regresiva de la propuesta, Navidad, "Próximamente" y el Wrapped. Las fechas (propuesta, Navidad y Wrapped) se cambian en el modo edición > Ajustes del carrusel; las de respaldo están en `js/carousel.js`.
 - `proximo.html` es la página de la propuesta: intro de 5 flores que crecen al mantener presionado, y después fotos, promesas y la pregunta.
 - **Todo el texto y las fotos de esa página** están en `js/proximo-contenido.js`. Si una foto queda vacía (`""`) se ve un recuadro de muestra; para usar una foto, súbela a `assets/fotos/` y pon la ruta.
 - **Música:** si subes `assets/proximo.mp3` se usa ese archivo; si no, suena una melodía suave generada por el navegador.
 
+## Navidad (`navidad.html`)
+
+- **En el carrusel** es la 3.ª tarjeta (verde pino, con nieve y esferas colgando). Se ve desde `navidadVisible` con una cuenta regresiva y se abre en `navidad` (por defecto, del 1 de diciembre y el 24 de diciembre de 2026 a medianoche). Las dos fechas están en el modo edición > Ajustes del carrusel. El admin la ve y la puede abrir siempre.
+- **Intro:** un árbol apagado. Cada toque cuelga un adorno, prende una parte de las luces y revela uno de 5 "regalos que me diste este año". Al quinto se enciende la estrella y aparece "Feliz Navidad, Ari".
+- **Secciones:** una carta con estampilla y matasellos, regalos que se abren y guardan vales, una carta a Santa que se tacha sola al llegar a la P. D., y una esfera de nieve que hay que agitar 3 veces para descubrir el mensaje de adentro y el final.
+- **Música:** "Noche de paz" (dominio público) como caja musical, generada por el navegador. En Ajustes > Música se puede subir otra canción.
+- **Textos:** todo se edita en el modo edición; los de respaldo están en `js/navidad-contenido.js`.
+- **Estadísticas:** apartados `navidad_*` y acciones `navidad_arbol`, `navidad_regalo` y `navidad_esfera` (con sus premios en el Wrapped).
+
 ## Adaptación a cualquier pantalla
 
-Las tres páginas (`index.html`, `regalo.html`, `proximo.html`) se adaptan a celulares (vertical y horizontal), tablets y escritorio, y se pueden usar con zoom:
+Las páginas (`index.html`, `regalo.html`, `proximo.html`, `navidad.html`) se adaptan a celulares (vertical y horizontal), tablets y escritorio, y se pueden usar con zoom:
 
 - **Zoom permitido:** el `viewport` no bloquea el zoom y ningún elemento usa `touch-action: none` ni `pan-y` solos (el carrusel usa `pan-y pinch-zoom`; los botones de mantener presionado usan `pinch-zoom`).
 - **Nada se corta:** las intros hacen scroll si la pantalla es muy baja (celular acostado o con zoom), el visor de fotos tiene su propio scroll, y el carrusel agranda sus tarjetas si el contenido lo necesita.
