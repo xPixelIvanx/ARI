@@ -12,6 +12,7 @@ export const PAGES = [
   ["Inicio", "index.html"],
   ["Regalo", "regalo.html"],
   ["Próximo", "proximo.html"],
+  ["Adviento", "adviento.html"],
   ["Navidad", "navidad.html"],
   ["Wrapped", "wrapped.html"],
   ["Panel", "admin.html"],
@@ -162,6 +163,42 @@ export default {
           { path: "respuesta.extra", label: "Extra", type: "textarea", rows: 2 },
         ],
       },
+    ],
+  },
+
+  adviento: {
+    lists: {
+      dias: {
+        label: "día",
+        fixed: true,
+        fields: [
+          { k: "vale", label: "Vale por… (déjalo vacío para que sea una notita)" },
+          { k: "mensaje", label: "Mensaje", type: "textarea", rows: 3 },
+          { k: "foto", label: "Foto (opcional, sale en la notita)", type: "image" },
+          { k: "cancion", label: "Canción del día" },
+          { k: "boton", label: "Botón (opcional)" },
+          { k: "enlace", label: "Enlace del botón (ej. navidad.html)" },
+        ],
+      },
+    },
+    settings: [
+      {
+        title: "Nombres y año",
+        fields: [
+          { path: "nombre", label: "Su nombre" },
+          { path: "firma", label: "Tu nombre (firma de vales y notas)" },
+          { path: "anio", label: "Año (la ventana N se abre el N de diciembre)" },
+        ],
+      },
+      {
+        title: "Textos de la ventana",
+        fields: [
+          { path: "ui.vale", label: "Encabezado del vale" },
+          { path: "ui.tocar", label: "Pista al abrir un día" },
+          { path: "ui.cerrada", label: "Si toca una ventana que aún no toca (después va la fecha)" },
+        ],
+      },
+      { title: "Música", fields: [{ path: "musica", label: "Canción de fondo (si no hay, suena “Noche de paz”)", type: "audio" }] },
     ],
   },
 

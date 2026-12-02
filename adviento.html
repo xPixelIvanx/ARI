@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#E9C9D6" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Calendario de adviento</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='5' width='20' height='24' rx='2' fill='%23F2C9CF'/%3E%3Crect x='10' y='10' width='5' height='6' fill='%23F2B24B'/%3E%3Crect x='17' y='10' width='5' height='6' fill='%23fff'/%3E%3Crect x='10' y='19' width='5' height='6' fill='%23fff'/%3E%3Crect x='17' y='19' width='5' height='6' fill='%23fff'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Great+Vibes&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/adviento.css" />
+  <script type="module" src="js/adviento.js"></script>
+  <link rel="stylesheet" href="css/auth.css" />
+  <script type="module" src="js/session.js" data-page="adviento"></script>
+</head>
+<body class="is-locked">
+  <!-- Cielo: cambia con la hora del día (o con el selector de abajo) -->
+  <div class="sky" aria-hidden="true">
+    <span class="sky__layer" data-k="amanecer"></span>
+    <span class="sky__layer" data-k="dia"></span>
+    <span class="sky__layer" data-k="atardecer"></span>
+    <span class="sky__layer" data-k="noche"></span>
+    <span class="sky__stars"></span>
+  </div>
+  <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+  <a class="back" href="index.html" aria-label="Volver al carrusel"><span aria-hidden="true">←</span><span class="back__label">Volver</span></a>
+  <button class="music" id="music" type="button" aria-label="Reproducir música" aria-pressed="false">
+    <span class="music__bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+  </button>
+
+  <!-- Intro: buzón → sobre → carta -->
+  <section class="intro" id="intro" data-step="buzon" aria-label="Introducción">
+    <div class="intro__scene intro__scene--buzon">
+      <p class="bubble" id="psst"></p>
+      <button class="mailbox" id="mailbox" type="button" aria-label="Abrir el buzón"></button>
+    </div>
+
+    <div class="intro__scene intro__scene--sobre">
+      <div class="mail">
+        <div class="letter" id="letter" aria-live="polite">
+          <p class="letter__date" id="letter-date"></p>
+          <p class="letter__text" id="letter-text"></p>
+          <span class="letter__holly" aria-hidden="true"></span>
+        </div>
+        <button class="envelope" id="envelope" type="button">
+          <span class="envelope__paper">
+            <span class="envelope__flap" aria-hidden="true"></span>
+            <span class="envelope__stamp" aria-hidden="true"></span>
+            <span class="envelope__mark" aria-hidden="true">✻</span>
+            <span class="envelope__to" id="envelope-to"></span>
+            <span class="envelope__heart" aria-hidden="true">♥</span>
+          </span>
+        </button>
+      </div>
+      <p class="intro__hint" id="envelope-hint"></p>
+      <button class="cta" id="open-cal" type="button" hidden><span id="open-cal-text"></span> <span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+
+  <!-- El calendario -->
+  <main class="page" id="page" inert data-ed-root>
+    <header class="head" id="inicio">
+      <h1 class="head__title" data-ed="cabecera.titulo"></h1>
+      <p class="head__sub" data-ed="cabecera.sub"></p>
+      <div class="head__dots" aria-hidden="true"><span></span><i></i><span></span></div>
+      <p class="head__from" data-ed="cabecera.firma"></p>
+      <button class="head__reread" id="reread" type="button"><span aria-hidden="true">✉</span> <span data-ed="ui.releer"></span></button>
+    </header>
+
+    <section class="town" id="calendario" aria-label="Las 24 ventanas">
+      <div class="building" id="building">
+        <div class="roof" id="roof"></div>
+        <ol class="facade" id="facade" data-ed-list="dias"></ol>
+        <div class="groundfloor" aria-hidden="true">
+          <span class="gf__win"></span>
+          <span class="gf__door"><i></i></span>
+          <span class="gf__win"></span>
+        </div>
+      </div>
+      <div class="street" id="street" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <!-- Barra de abajo: canción del día y cielo -->
+  <div class="bar" id="bar" hidden>
+    <p class="bar__song" id="song"><span class="bar__label" data-ed="ui.hoy"></span> <span id="song-name"></span></p>
+    <label class="bar__sky"><span class="sr-only">Cielo</span>
+      <select id="sky">
+        <option value="ahora">cielo: ahora</option>
+        <option value="amanecer">amanecer</option>
+        <option value="dia">día</option>
+        <option value="atardecer">atardecer</option>
+        <option value="noche">noche</option>
+      </select>
+    </label>
+  </div>
+
+  <!-- Un día abierto -->
+  <div class="day" id="day" role="dialog" aria-modal="true" aria-labelledby="day-date" hidden>
+    <button class="day__close" id="day-close" type="button" aria-label="Cerrar">×</button>
+    <button class="day__nav day__nav--prev" id="day-prev" type="button" aria-label="Día anterior">‹</button>
+    <button class="day__nav day__nav--next" id="day-next" type="button" aria-label="Día siguiente">›</button>
+    <h2 class="day__date" id="day-date"></h2>
+    <div class="day__stage" id="day-stage"></div>
+    <p class="day__hint" id="day-hint" aria-live="polite"></p>
+    <p class="day__song" id="day-song"></p>
+  </div>
+
+</body>
+</html>

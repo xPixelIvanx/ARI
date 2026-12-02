@@ -12,6 +12,7 @@ const SECTIONS = {
     ["inicio", "header.hero"], ["historia", "#historia"], ["antes", "#antes"], ["ensenaste", "#ensenaste"],
     ["planes", "#planes"], ["promesas", "#promesas"], ["futuro", "#futuro"], ["pregunta", "#pregunta"],
   ],
+  adviento: [["dia", "#day:not([hidden])"], ["inicio", "#inicio"], ["calendario", "#calendario"]],
   navidad: [["inicio", "header.hero"], ["carta", "#carta"], ["regalos", "#regalos"], ["santa", "#santa"], ["esfera", "#esfera"]],
 };
 

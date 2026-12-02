@@ -474,7 +474,7 @@ body::after {
   background: linear-gradient(135deg, #D8434E, #A82332);
   box-shadow: 0 12px 30px -10px rgba(200, 50, 62, 0.75);
 }
-.card--xmas:not(.is-ready) .timer--xmas + .btn { margin-top: 14px; } /* el admin ve los dos */
+.card--xmas:not(.is-ready) .timer--xmas + .btn { margin-top: 14px; }
 .card--xmas.is-ready .xmas__word { animation: ready-in 0.9s var(--ease) both; }
 
 /* ---------- Botones ---------- */

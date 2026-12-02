@@ -1,7 +1,7 @@
 // Utilidades compartidas por el panel de admin y el Wrapped: nombres legibles, formatos y premios (de broma).
 // Los datos vienen del documento usuarios/{uid} que escribe js/session.js.
 
-export const PAGE_NAMES = { index: "El carrusel", regalo: "El regalo", proximo: "La pregunta", navidad: "Navidad", wrapped: "El Wrapped", admin: "Panel" };
+export const PAGE_NAMES = { index: "El carrusel", regalo: "El regalo", proximo: "La pregunta", adviento: "Calendario de adviento", navidad: "Navidad", wrapped: "El Wrapped", admin: "Panel" };
 
 export const SECTION_NAMES = {
   index_regalo: "Carrusel · el regalo",
@@ -9,6 +9,10 @@ export const SECTION_NAMES = {
   index_navidad: "Carrusel · Navidad",
   index_proximamente: "Carrusel · próximamente",
   index_wrapped: "Carrusel · el Wrapped",
+  adviento_intro: "Adviento · el buzón y la carta",
+  adviento_inicio: "Adviento · el título",
+  adviento_calendario: "Adviento · el edificio",
+  adviento_dia: "Adviento · leyendo un día",
   navidad_intro: "Navidad · el árbol",
   navidad_inicio: "Navidad · el inicio",
   navidad_carta: "Navidad · la carta",
@@ -47,6 +51,9 @@ export const ACTION_NAMES = {
   proximo_rascado: "Rascó la pregunta final",
   proximo_no: "Le dio a “No”",
   proximo_si: "Dijo que sí",
+  adviento_carta: "Leyó la carta del calendario",
+  adviento_dia: "Abrió una ventanita del calendario",
+  adviento_cerrada: "Intentó abrir una ventanita antes de tiempo",
   navidad_arbol: "Encendió el árbol de Navidad",
   navidad_regalo: "Abrió un regalo de Navidad",
   navidad_esfera: "Agitó la esfera de nieve",
@@ -149,6 +156,11 @@ export function awards(d = {}) {
     list.push({ emoji, title, sub, detail: `Su hora favorita: ${hourLabel(hr)}` });
   }
   if ((a.proximo_si || 0) >= 1) list.push({ emoji: "💍", title: "Respuesta del año", sub: "Dijo que sí. Sin comentarios.", detail: "Sí ❤️" });
+  const ventanas = Object.values(d.adviento || {}).reduce((n, y) => n + Object.keys(y || {}).length, 0);
+  if (ventanas >= 1)
+    list.push({ emoji: "🗓️", title: "Puntualidad navideña", sub: "Abrió su ventanita del calendario de adviento.", detail: `${ventanas} ${ventanas === 1 ? "ventanita" : "ventanitas"}` });
+  if ((a.adviento_cerrada || 0) >= 1)
+    list.push({ emoji: "🙈", title: "Intento de trampa", sub: "Quiso abrir ventanitas antes de tiempo. La vimos.", detail: `${a.adviento_cerrada} ${a.adviento_cerrada === 1 ? "intento" : "intentos"}` });
   if ((a.navidad_regalo || 0) >= 1)
     list.push({ emoji: "🎁", title: "Abre-regalos express", sub: "No esperó ni a que terminara de cantar el villancico.", detail: `${a.navidad_regalo} ${a.navidad_regalo === 1 ? "regalo" : "regalos"}` });
   if ((a.navidad_esfera || 0) >= 1)

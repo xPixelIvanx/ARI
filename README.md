@@ -82,19 +82,31 @@ npx serve .
 
 ## Carrusel y página de la propuesta
 
-- `index.html` es un carrusel 3D con 5 folletos: el regalo (`regalo.html`), la cuenta regresiva de la propuesta, Navidad, "Próximamente" y el Wrapped. Las fechas (propuesta, Navidad y Wrapped) se cambian en el modo edición > Ajustes del carrusel; las de respaldo están en `js/carousel.js`.
+- `index.html` es un carrusel 3D con 5 folletos: el regalo (`regalo.html`), la cuenta regresiva de la propuesta, Navidad, "Próximamente" y el Wrapped. La tarjeta de Navidad abre el calendario de adviento. Las fechas (propuesta, Navidad y Wrapped) se cambian en el modo edición > Ajustes del carrusel; las de respaldo están en `js/carousel.js`.
 - `proximo.html` es la página de la propuesta: intro de 5 flores que crecen al mantener presionado, y después fotos, promesas y la pregunta.
 - **Todo el texto y las fotos de esa página** están en `js/proximo-contenido.js`. Si una foto queda vacía (`""`) se ve un recuadro de muestra; para usar una foto, súbela a `assets/fotos/` y pon la ruta.
 - **Música:** si subes `assets/proximo.mp3` se usa ese archivo; si no, suena una melodía suave generada por el navegador.
 
 ## Navidad (`navidad.html`)
 
-- **En el carrusel** es la 3.ª tarjeta (verde pino, con nieve y esferas colgando). Se ve desde `navidadVisible` con una cuenta regresiva y se abre en `navidad` (por defecto, del 1 de diciembre y el 24 de diciembre de 2026 a medianoche). Las dos fechas están en el modo edición > Ajustes del carrusel. El admin la ve y la puede abrir siempre.
+- **En el carrusel** es la 3.ª tarjeta (verde pino, con nieve y esferas colgando). Se ve desde `navidadVisible` con una cuenta regresiva a `navidad` (por defecto, del 1 al 24 de diciembre de 2026 a medianoche) y su botón abre el **calendario de adviento**. Las dos fechas están en el modo edición > Ajustes del carrusel. El admin la ve siempre.
+- **Cómo se llega:** desde la ventanita 24 del calendario de adviento (el 24 de diciembre). El admin puede entrar desde la barra del modo edición.
 - **Intro:** un árbol apagado. Cada toque cuelga un adorno, prende una parte de las luces y revela uno de 5 "regalos que me diste este año". Al quinto se enciende la estrella y aparece "Feliz Navidad, Ari".
 - **Secciones:** una carta con estampilla y matasellos, regalos que se abren y guardan vales, una carta a Santa que se tacha sola al llegar a la P. D., y una esfera de nieve que hay que agitar 3 veces para descubrir el mensaje de adentro y el final.
 - **Música:** "Noche de paz" (dominio público) como caja musical, generada por el navegador. En Ajustes > Música se puede subir otra canción.
 - **Textos:** todo se edita en el modo edición; los de respaldo están en `js/navidad-contenido.js`.
 - **Estadísticas:** apartados `navidad_*` y acciones `navidad_arbol`, `navidad_regalo` y `navidad_esfera` (con sus premios en el Wrapped).
+
+## Calendario de adviento (`adviento.html`)
+
+- **Intro:** un buzón con nieve. Al tocarlo sale un sobre "Para Ari"; al abrirlo se lee una carta y aparece "Abrir tu calendario". La carta sale solo la primera vez (en ese dispositivo); después se puede releer con "Releer la carta".
+- **El calendario:** un edificio nevado con techo de pizarra, guirnaldas y 24 ventanitas desordenadas. La ventana N se abre el N de diciembre de `anio` (hora del dispositivo). La de hoy brilla y queda entreabierta; las que ya pasaron se pueden abrir cuando quiera; si toca una que todavía no toca, la ventana tiembla y sale "¡Sin trampas!".
+- **Cada día:** al abrir la ventana sale un **vale** (cupón con su número) o una **notita** (con foto opcional). Debajo dice qué canción "suena hoy". La 24 lleva el botón a `navidad.html`, el regalo de Nochebuena.
+- **Cielo:** cambia solo según la hora (amanecer, día, atardecer, noche, con luces en las ventanas) y se puede elegir abajo.
+- **Lo que ya abrió** se guarda en su dispositivo y en `usuarios/{uid}.adviento.{año}.{día}` (con la fecha y hora), así no se pierde si cambia de teléfono.
+- **Textos:** todo se edita en el modo edición (los 24 días son una lista fija: vale, mensaje, foto, canción y botón opcional). Si "Vale por…" queda vacío, ese día es una notita. Los de respaldo están en `js/adviento-contenido.js`. En el modo edición todas las ventanas se pueden abrir para revisarlas y no se marca nada como abierto.
+- **Música:** "Noche de paz" como caja musical (la misma de Navidad) o la canción que subas en Ajustes > Música.
+- **Estadísticas:** apartados `adviento_*`, acciones `adviento_carta`, `adviento_dia` y `adviento_cerrada`, y dos premios en el Wrapped (ventanitas abiertas e intentos de trampa).
 
 ## Adaptación a cualquier pantalla
 

@@ -235,16 +235,13 @@ function wrappedTick() {
 const wrappedId = setInterval(wrappedTick, 60000);
 wrappedTick();
 
-// Navidad: al llegar la fecha se quita la cuenta regresiva y aparece "Abrir".
+// Navidad: el botón abre el calendario de adviento desde que se ve la tarjeta; al llegar Nochebuena se quita la cuenta regresiva.
 function navidadTick() {
   const ms = NAVIDAD - Date.now();
   if (Number.isNaN(ms)) return; // fecha vacía o mal escrita: se queda en "--"
   if (ms <= 0) {
     document.querySelectorAll('[data-t="xcount"]').forEach((el) => (el.hidden = true));
-    document.querySelectorAll('[data-t="xlink"]').forEach((el) => {
-      el.hidden = false;
-      el.closest(".card")?.classList.add("is-ready");
-    });
+    document.querySelectorAll(".card--xmas").forEach((el) => el.classList.add("is-ready"));
     clearInterval(navidadId);
     if (ready) measure();
     return;

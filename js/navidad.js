@@ -1,6 +1,7 @@
 import DEFAULTS from "./navidad-contenido.js";
 import { applyStatic, editMode, loadContent, markRendered, resolveMedia } from "./content.js";
 import { createMusic } from "./navidad-musica.js";
+import { createSnow } from "./nieve.js";
 
 // Lo publicado manda; lo que falte (por ejemplo, un texto nuevo) sale de navidad-contenido.js.
 const loaded = await loadContent(DEFAULTS, "navidad");
@@ -44,64 +45,7 @@ $("#end-text").textContent = C.estrella.texto;
 
 /* ---------- Nieve de fondo ---------- */
 
-const snow = (() => {
-  const canvas = $("#snow");
-  const ctx = canvas.getContext("2d");
-  let flakes = [];
-  let density = 0.5;
-  let w = 0;
-  let h = 0;
-  let last = 0;
-  const make = (anyY) => ({
-    x: Math.random() * w,
-    y: anyY ? Math.random() * h : -10,
-    r: 0.8 + Math.random() * 2.2,
-    s: 18 + Math.random() * 38, // px/s
-    a: Math.random() * Math.PI * 2,
-    o: 0.35 + Math.random() * 0.5,
-  });
-  function size() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    w = innerWidth;
-    h = innerHeight;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const want = Math.round(Math.min(110, (w * h) / 9000) * density);
-    while (flakes.length < want) flakes.push(make(true));
-    flakes.length = Math.min(flakes.length, want);
-  }
-  function frame(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#fff";
-    for (const f of flakes) {
-      f.y += f.s * dt;
-      f.a += dt * 0.8;
-      f.x += Math.sin(f.a) * 12 * dt;
-      if (f.y > h + 10) Object.assign(f, make(false));
-      ctx.globalAlpha = f.o;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    requestAnimationFrame(frame);
-  }
-  return {
-    start() {
-      if (reduceMotion) return;
-      size();
-      addEventListener("resize", size);
-      last = performance.now();
-      requestAnimationFrame(frame);
-    },
-    more() {
-      density = 1;
-      if (!reduceMotion) size();
-    },
-  };
-})();
+const snow = createSnow($("#snow"), { reduceMotion });
 snow.start();
 
 /* ---------- El árbol ---------- */
@@ -300,7 +244,7 @@ function lightStar() {
       tree.classList.add("is-star");
       music.star();
       sparkle(150, 34, 22, 70);
-      snow.more();
+      snow.setDensity(1);
     },
     reduceMotion ? 0 : 1400
   );
