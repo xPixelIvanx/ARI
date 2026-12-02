@@ -321,7 +321,7 @@ body.is-locked .ed-overlay { display: none; }
 .head__rule img { width: 26px; height: auto; }
 .head__from { margin: 0; font: italic 400 clamp(14px, 3.8vw, 16px) / 1.3 var(--serif); color: #7b5b63; }
 .head__links { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 8px 0 0; color: var(--ink-2); }
-.head__links > span { opacity: 0.5; }
+.head__links[hidden] { display: none; }
 .head__reread { margin: 0; padding: 6px 10px; border: 0; background: none; cursor: pointer; font-size: 14px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; opacity: 0.8; }
 .head__reread:hover { opacity: 1; }
 body[data-sky="noche"] .head__title span { color: #ff6f7e; text-shadow: 0 0 24px rgba(255, 120, 140, 0.35); }
@@ -757,10 +757,6 @@ body.is-day .ed-overlay { display: none; }
 .intro-edit__letter { margin: 0 0 14px; padding: 16px; background: #fffefb; border-radius: 4px; text-align: left; box-shadow: 0 6px 16px rgba(90, 50, 60, 0.12); white-space: pre-line; }
 .intro-edit .cta { position: static; display: inline-flex; opacity: 1; transform: none; margin-bottom: 14px; }
 .intro-edit .cta::after { display: none; }
-.intro-edit__play {
-  display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; padding: 8px 18px 9px; border: 0; border-radius: 999px; cursor: pointer;
-  background: #2b2430; color: #fff; font-size: 16px; box-shadow: 0 6px 16px rgba(43, 36, 48, 0.28);
-}
 
 /* ---------- Explorar la calle: acercar / alejar y la pista ---------- */
 

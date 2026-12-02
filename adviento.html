@@ -76,10 +76,9 @@
       <p class="head__sub" data-ed="cabecera.sub">Calendario de adviento</p>
       <div class="head__rule" aria-hidden="true"><span></span><img src="assets/adviento/mono.webp" alt="" width="260" height="351" /><span></span></div>
       <p class="head__from" data-ed="cabecera.firma">con amor, de Iván</p>
-      <p class="head__links">
+      <!-- Solo sale si la intro no se ve sola cada vez (modo edición > Ajustes > La intro) -->
+      <p class="head__links" id="head-links" hidden>
         <button class="head__reread" id="reread" type="button" data-ed="ui.releer">Releer la carta</button>
-        <span aria-hidden="true">·</span>
-        <button class="head__reread" id="replay" type="button" data-ed="ui.intro">Ver la intro</button>
       </p>
     </header>
 

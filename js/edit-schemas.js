@@ -190,8 +190,23 @@ export default {
           { path: "ui.tocar", label: "Pista al abrir un día" },
           { path: "ui.sacar", label: "Pista con los postigos abiertos" },
           { path: "ui.cerrada", label: "Si toca una ventana que aún no toca (después va la fecha)" },
-          { path: "ui.intro", label: "Enlace para ver la intro otra vez" },
-          { path: "ui.releer", label: "Enlace para releer la carta" },
+          { path: "ui.releer", label: "Enlace para releer la carta (solo sale si la intro es “solo la primera vez”)" },
+        ],
+      },
+      {
+        title: "La intro",
+        fields: [
+          {
+            path: "intro.modo",
+            label: "Cuándo le sale la intro (el buzón, el sobre y la carta)",
+            type: "seg",
+            def: "siempre",
+            options: [
+              ["siempre", "Cada vez que entra"],
+              ["una", "Solo la primera vez"],
+            ],
+            help: "Sale sola al entrar a la tarjeta, sin botón. Al recargar o volver atrás no se repite. Los textos de la intro se editan arriba en la página.",
+          },
         ],
       },
       { title: "Música", fields: [{ path: "musica", label: "Canción de fondo (si no hay, suena “Noche de paz”)", type: "audio" }] },

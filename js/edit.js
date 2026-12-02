@@ -896,6 +896,22 @@ function fieldEl(f, base) {
     return wrap(input);
   }
 
+  if (type === "seg") {
+    // Botones de opción (uno solo activo): f.options = [[valor, texto], …]
+    const row = h("div", { class: "ed-seg" });
+    const draw = () => {
+      const now = getAt(draft, path) ?? f.def;
+      $$("button", row).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === now)));
+    };
+    f.options.forEach(([v, text]) => {
+      const b = h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", "data-v": v }, text);
+      b.addEventListener("click", () => (checkpoint(), change(path, v), draw()));
+      row.append(b);
+    });
+    draw();
+    return h("div", { class: "ed-field" }, label, row, help);
+  }
+
   if (type === "color") {
     const input = h("input", { type: "color" });
     input.value = getAt(draft, path) || "#cf6a8a";

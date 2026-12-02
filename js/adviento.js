@@ -84,7 +84,14 @@ const mail = $("#mail");
 const hint = $("#hint");
 const cta = $("#open-cal");
 const EDITING = editMode(); // modo edición de la cuenta admin (js/edit.js): todo se ve abierto
-const FORCE_INTRO = !EDITING && new URLSearchParams(location.search).has("intro"); // adviento.html?intro → la intro otra vez
+const FORCE_INTRO = !EDITING && new URLSearchParams(location.search).has("intro"); // adviento.html?intro → la intro completa, otra vez
+
+// La intro sale SOLA al entrar a la tarjeta, sin ningún botón. Cómo se entró: "navigate" = desde el carrusel o con el enlace,
+// "reload" = recargó, "back_forward" = volvió atrás. Recargar o volver no la repite (no estorba al editar ni al regresar de otra página).
+// Si todavía no ha leído la carta, sale siempre; si ya la leyó, depende del ajuste "La intro": cada vez que entra ("siempre") o solo la primera ("una").
+const NAV = performance.getEntriesByType?.("navigation")?.[0]?.type || "navigate";
+const MODO_KEY = "ari-adviento-intro-modo"; // lo último que se supo del ajuste (así se decide antes de que cargue el contenido)
+const introSale = (leida, modo) => FORCE_INTRO || (EDITING ? NAV === "navigate" : !leida || (modo !== "una" && NAV === "navigate"));
 
 let musicUrl = "";
 const music = createMusic($("#song"), () => musicUrl);
@@ -116,8 +123,8 @@ skySelect.addEventListener("change", () => {
 });
 setInterval(() => skySelect.value === "ahora" && setSky("ahora"), 5 * 60000);
 
-// Si ya leyó la carta (o es el modo edición), la intro ni se asoma mientras carga el contenido.
-if (EDITING || (!FORCE_INTRO && ls.get(`ari-adviento-carta-${Number(DEFAULTS.anio) || new Date().getFullYear()}`) === "1")) intro.hidden = true;
+// Si la intro no va a salir (recargó o volvió atrás), ni se asoma mientras carga el contenido.
+if (!introSale(ls.get(`ari-adviento-carta-${Number(DEFAULTS.anio) || new Date().getFullYear()}`) === "1", ls.get(MODO_KEY))) intro.hidden = true;
 
 /* ---------- Contenido ---------- */
 
@@ -430,6 +437,10 @@ function panUp(c0) {
 /* ---------- Intro: buzón → el sobre sale → vuela al centro → se abre → la carta ---------- */
 
 const INTRO_KEY = `ari-adviento-carta-${YEAR}`;
+const LEIDA = ls.get(INTRO_KEY) === "1"; // ya leyó la carta alguna vez en este dispositivo
+const MODO = C.intro.modo === "una" ? "una" : "siempre"; // modo edición > Ajustes > La intro
+if (!EDITING) ls.set(MODO_KEY, MODO);
+const SALE_SOLA = introSale(LEIDA, MODO);
 const mailbox = $("#mailbox");
 const envelope = $("#envelope");
 const letter = $("#letter");
@@ -574,8 +585,8 @@ letter.addEventListener("keydown", (e) => {
   letter.click();
 });
 
-let firstVisit = true; // la cámara solo sube la primera vez (al releer la carta, no)
-let replaying = FORCE_INTRO; // viéndola otra vez: no cuenta como "ya la leyó"
+let firstVisit = FORCE_INTRO || (!EDITING && !LEIDA); // la cámara solo sube la primera vez (al entrar otra vez o al releer, no)
+let replaying = FORCE_INTRO || LEIDA; // viéndola otra vez: no cuenta como "ya la leyó" (ni como otra lectura en las estadísticas)
 cta.addEventListener("click", () => {
   if (!replaying && !EDITING) {
     ls.set(INTRO_KEY, "1");
@@ -616,7 +627,7 @@ $("#reread").addEventListener("click", () => {
   setTimeout(() => envelope.focus({ preventScroll: true }), T(600));
 });
 
-// "Ver la intro": todo desde el principio (el buzón, el sobre, la carta y la cámara subiendo)
+// La intro completa desde el principio (el buzón, el sobre, la carta y la cámara subiendo); se llega tocando el buzón de la calle
 function replayIntro() {
   if (!day.hidden || !intro.hidden) return;
   replaying = true;
@@ -641,7 +652,6 @@ function replayIntro() {
   intro.classList.remove("is-out");
   intro.classList.add("is-ready");
 }
-$("#replay").addEventListener("click", () => !EDITING && replayIntro());
 
 /* ---------- Un día: la ventana vuela al frente, se abren los postigos y salen las tarjetas ---------- */
 
@@ -996,6 +1006,7 @@ tilt(dayFront, () => deck?.slots[deck.order[0]]?.firstElementChild);
 // Cada cambio en el panel de edición (js/edit.js) se ve al instante: se repinta el día abierto, sin recargar la página.
 let redraw = 0;
 addEventListener("ari:change", (e) => {
+  if (e.detail.path === "intro.modo") return e.preventDefault(); // solo cuenta la próxima vez que entre: no hay nada que repintar
   const m = /^dias(?:\.(\d+))?(?:\.|$)/.exec(e.detail.path);
   if (!m) return;
   e.preventDefault(); // ya se repinta aquí
@@ -1024,16 +1035,12 @@ addEventListener("ari:item-open", (e) => {
   if (n !== current) go(n - current);
 });
 
-// Modo edición: la intro se muestra arriba como tarjetas editables y todas las ventanas están abiertas.
+// Modo edición: los textos de la intro se editan arriba como tarjetas (la intro de verdad sale sola al entrar) y todas las ventanas están abiertas.
 function introPreview() {
   const ed = (node, path) => ((node.dataset.ed = path), node);
-  const play = el("button", "intro-edit__play", "▶ Ver la intro como la verá ella");
-  play.type = "button";
-  play.addEventListener("click", replayIntro);
   const box = el("div", "intro-edit");
   box.append(
-    el("p", "intro-edit__tag", "La intro · así se edita (ella ve el buzón, el sobre y la carta)"),
-    play,
+    el("p", "intro-edit__tag", "La intro · así se edita (sale sola al entrar: el buzón, el sobre y la carta)"),
     ed(el("p", "intro-edit__psst", C.intro.psst), "intro.psst"),
     ed(el("p", "intro-edit__to", C.intro.sobre), "intro.sobre"),
     ed(el("p", "intro-edit__small", C.intro.sobreHint), "intro.sobreHint"),
@@ -1057,23 +1064,25 @@ if (EDITING) {
 /* ---------- Arranque ---------- */
 
 const townImages = () => $$("img", $("#town"));
-if (EDITING) {
-  introPreview();
-  intro.hidden = true;
-  lockIntro(false);
-} else if (!FORCE_INTRO && ls.get(INTRO_KEY) === "1") {
-  // Ya leyó la carta antes: directo al calendario (cuando ya cargó la calle, para que no aparezca a pedazos).
-  intro.hidden = true;
-  await settle(townImages());
-  lockIntro(false);
-  headerIn();
-  calendarShown();
-} else {
+if (EDITING) introPreview();
+$("#head-links").hidden = EDITING || MODO !== "una"; // "Releer la carta" solo hace falta si la intro no sale sola cada vez
+if (SALE_SOLA) {
+  // Entró a la tarjeta: arranca la intro, sin botón de por medio (también en el modo edición, para verla como la ve ella).
   intro.hidden = false;
   lockIntro(true);
   aimMail();
   await settle($$("img", intro), 1500);
   aimMail();
   intro.classList.add("is-ready"); // ya hay textos e imágenes: sale la burbuja
+} else if (EDITING) {
+  intro.hidden = true;
+  lockIntro(false);
+} else {
+  // Recargó o volvió atrás: directo al calendario (cuando ya cargó la calle, para que no aparezca a pedazos).
+  intro.hidden = true;
+  await settle(townImages());
+  lockIntro(false);
+  headerIn();
+  calendarShown();
 }
 markRendered("adviento");

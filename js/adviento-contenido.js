@@ -29,6 +29,7 @@ export default {
     fecha: "diciembre 2026",
     carta: "Una ventanita por cada día hasta Navidad. Abre una cada mañana, con tu café.",
     boton: "Abrir tu calendario",
+    modo: "siempre", // cuándo sale sola: "siempre" (cada vez que entra a la tarjeta) o "una" (solo la primera vez)
   },
 
   cabecera: {
@@ -44,7 +45,6 @@ export default {
     sacar: "toca lo que hay adentro",
     vale: "Vale por",
     releer: "Releer la carta",
-    intro: "Ver la intro",
   },
 
   dias: [
