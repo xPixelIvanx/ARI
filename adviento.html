@@ -15,6 +15,7 @@
   <link rel="preload" as="image" href="assets/adviento/buzon.webp" />
   <link rel="preload" as="image" href="assets/adviento/farol.webp" />
   <link rel="preload" as="image" href="assets/adviento/sobre.webp" />
+  <link rel="stylesheet" href="css/premio.css" />
   <link rel="stylesheet" href="css/adviento.css" />
   <script type="module" src="js/adviento.js"></script>
   <link rel="stylesheet" href="css/auth.css" />
@@ -29,6 +30,7 @@
     <span class="sky__layer" data-k="noche"></span>
     <span class="sky__stars"></span>
     <span class="sky__moon"></span>
+    <span class="sky__shoot"></span>
   </div>
   <canvas class="snow" id="snow" aria-hidden="true"></canvas>
 
@@ -36,6 +38,7 @@
 
   <!-- Intro (como en una postal): buzón → el sobre sale volando → se abre → la carta → "Abrir tu calendario" -->
   <section class="intro" id="intro" data-step="buzon" aria-label="Una carta para ti">
+    <div class="intro__far" id="far" aria-hidden="true"></div>
     <div class="intro__snow" aria-hidden="true"><span class="intro__steps"></span></div>
     <div class="intro__set" id="set">
       <p class="bubble" id="psst"></p>
@@ -61,6 +64,7 @@
       </div>
     </div>
 
+    <div class="intro__flakes" id="flakes" aria-hidden="true"></div>
     <p class="intro__hint" id="hint" aria-live="polite"></p>
     <button class="cta" id="open-cal" type="button" hidden><span id="open-cal-text"></span> <span aria-hidden="true">→</span></button>
   </section>
@@ -72,7 +76,11 @@
       <p class="head__sub" data-ed="cabecera.sub">Calendario de adviento</p>
       <div class="head__rule" aria-hidden="true"><span></span><img src="assets/adviento/mono.webp" alt="" width="260" height="351" /><span></span></div>
       <p class="head__from" data-ed="cabecera.firma">con amor, de Iván</p>
-      <button class="head__reread" id="reread" type="button" data-ed="ui.releer">Releer la carta</button>
+      <p class="head__links">
+        <button class="head__reread" id="reread" type="button" data-ed="ui.releer">Releer la carta</button>
+        <span aria-hidden="true">·</span>
+        <button class="head__reread" id="replay" type="button" data-ed="ui.intro">Ver la intro</button>
+      </p>
     </header>
 
     <div class="stage" id="stage">
@@ -97,6 +105,13 @@
       </div>
     </div>
   </main>
+
+  <!-- Explorar la calle: acercar / alejar y la pista de cómo moverse -->
+  <div class="zoom" id="zoom" hidden>
+    <button type="button" id="zoom-in" aria-label="Acercar">+</button>
+    <button type="button" id="zoom-out" aria-label="Alejar">−</button>
+  </div>
+  <p class="explore-hint" id="explore-hint" aria-live="polite"></p>
 
   <!-- Abajo: la canción de hoy (toca para la música), el cielo y la vista ancha -->
   <div class="bar" id="bar" hidden>

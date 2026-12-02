@@ -2,11 +2,14 @@ import DEFAULTS from "./adviento-contenido.js";
 import { applyStatic, editMode, loadContent, markRendered, resolveMedia } from "./content.js";
 import { createMusic } from "./navidad-musica.js";
 import { createSnow } from "./nieve.js";
+import { createCamera } from "./adviento-camara.js";
+import { reduceMotion, sparkleAt, tilt, typewriter } from "./adviento-fx.js";
+import { NOMBRES, cartaDe, diaDe, miniDe, piezasDe } from "./premio.js";
 
 /* ---------- Utilidades ---------- */
 
 const $ = (sel, root = document) => root.querySelector(sel);
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const T = (ms) => (reduceMotion ? 0 : ms); // duración de una animación (nada si pidió reducir movimiento)
 const action = (name) => dispatchEvent(new CustomEvent("ari:action", { detail: { name } }));
 const el = (tag, className, text) => {
@@ -36,6 +39,9 @@ const replay = (node, cls) => {
   node.classList.add(cls);
 };
 const nextFrame = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+// Espera (un rato, no para siempre) a que carguen las imágenes importantes: así no aparecen a pedazos.
+const settle = (imgs, max = 1800) =>
+  Promise.race([Promise.allSettled(imgs.map((i) => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()))), new Promise((resolve) => setTimeout(resolve, max))]);
 
 // Ilustraciones (assets/adviento/, pintadas con Stitch). Con su tamaño real para reservar el espacio mientras cargan.
 const SIZES = {
@@ -44,6 +50,7 @@ const SIZES = {
   buzon: [380, 781],
   trineo: [420, 360],
   guirnalda: [720, 355],
+  corona: [365, 380],
   "casa-rosa": [480, 865],
   "casa-verde": [480, 846],
   "casa-amarilla": [480, 870],
@@ -56,6 +63,7 @@ const SIZES = {
   "postigo-izq": [170, 599],
   "postigo-der": [160, 600],
 };
+const aspectOf = (name) => (SIZES[name] ? SIZES[name][1] / SIZES[name][0] : 1.6);
 function pic(name, className = "") {
   const img = new Image();
   const size = SIZES[name.replace(/-luces$/, "")];
@@ -76,6 +84,7 @@ const mail = $("#mail");
 const hint = $("#hint");
 const cta = $("#open-cal");
 const EDITING = editMode(); // modo edición de la cuenta admin (js/edit.js): todo se ve abierto
+const FORCE_INTRO = !EDITING && new URLSearchParams(location.search).has("intro"); // adviento.html?intro → la intro otra vez
 
 let musicUrl = "";
 const music = createMusic($("#song"), () => musicUrl);
@@ -108,7 +117,7 @@ skySelect.addEventListener("change", () => {
 setInterval(() => skySelect.value === "ahora" && setSky("ahora"), 5 * 60000);
 
 // Si ya leyó la carta (o es el modo edición), la intro ni se asoma mientras carga el contenido.
-if (EDITING || ls.get(`ari-adviento-carta-${Number(DEFAULTS.anio) || new Date().getFullYear()}`) === "1") intro.hidden = true;
+if (EDITING || (!FORCE_INTRO && ls.get(`ari-adviento-carta-${Number(DEFAULTS.anio) || new Date().getFullYear()}`) === "1")) intro.hidden = true;
 
 /* ---------- Contenido ---------- */
 
@@ -116,9 +125,12 @@ if (EDITING || ls.get(`ari-adviento-carta-${Number(DEFAULTS.anio) || new Date().
 const loaded = await loadContent(DEFAULTS, "adviento");
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 const C = Object.fromEntries(Object.entries({ ...DEFAULTS, ...loaded }).map(([k, v]) => [k, isObj(DEFAULTS[k]) && isObj(v) ? { ...DEFAULTS[k], ...v } : v]));
-C.dias = Array.from({ length: 24 }, (_, i) => ({ ...DEFAULTS.dias[i], ...(Array.isArray(C.dias) ? C.dias[i] || {} : {}) }));
+// Un día publicado (en el formato nuevo o en el anterior) o, si no hay, el de respaldo; siempre completo (js/premio.js).
+const dayFrom = (list, i) => diaDe(Array.isArray(list) ? list[i] : null, DEFAULTS.dias[i]);
+C.dias = Array.from({ length: 24 }, (_, i) => dayFrom(C.dias, i));
 const UI = C.ui;
 const YEAR = Number(C.anio) || new Date().getFullYear();
+const ctxFor = (n) => ({ n, UI, firma: C.firma, editing: EDITING });
 
 resolveMedia(C.musica).then((url) => (musicUrl = url || ""));
 applyStatic(C);
@@ -173,30 +185,28 @@ function markOpened(n) {
 
 /* ---------- El edificio ---------- */
 
-// Fachada como en el video: 4 pisos de 6 ventanas y la planta baja con la puerta (el 24) en medio.
-// 0 = ventana de un vecino (siempre encendida, no se abre).
+// Fachada como en el video: 4 pisos de 5 ventanas y la planta baja con la puerta (el 24) en medio.
+// Las 24 son del calendario (todas con su número). 0 = la corona de Navidad, que es solo adorno.
 const LAYOUT = [
-  [15, 5, 23, 3, 1, 0],
-  [9, 11, 0, 2, 13, 14],
-  [22, 19, 21, 12, 4, 0],
-  [0, 8, 17, 0, 20, 16],
-  [18, 7, 24, 24, 6, 10],
+  [15, 5, 23, 3, 1],
+  [9, 11, 14, 2, 13],
+  [22, 19, 0, 21, 12],
+  [4, 8, 17, 20, 16],
+  [18, 7, 24, 6, 10],
 ];
 const cell = {};
-const neighbours = [];
+let wreathAt = [3, 3];
 LAYOUT.forEach((row, r) =>
   row.forEach((n, c) => {
-    if (!n) neighbours.push([r + 1, c + 1]);
-    else if (cell[n]) cell[n].span++;
-    else cell[n] = { row: r + 1, col: c + 1, span: 1 };
+    if (!n) wreathAt = [r + 1, c + 1];
+    else cell[n] = { row: r + 1, col: c + 1 };
   })
 );
 
 // Una ventana de la fachada: cuarto iluminado + marco (con hueco) + dos postigos 3D + guirnalda + número.
 function facadeWindow(n) {
-  const neighbour = !n;
-  const w = el(neighbour ? "span" : "button", n === 24 ? "wn wn--door" : "wn");
-  if (!neighbour) w.type = "button";
+  const w = el("button", n === 24 ? "wn wn--door" : "wn");
+  w.type = "button";
   if (n === 24) {
     w.append(pic("puerta"), pic("puerta-luces", "lights"), el("span", "wn__num", "24"));
     return w;
@@ -205,8 +215,7 @@ function facadeWindow(n) {
   const right = el("span", "wn__sh wn__sh--r");
   left.append(pic("postigo-izq"));
   right.append(pic("postigo-der"));
-  w.append(pic("ventana-dentro", "wn__in"), pic("ventana-marco", "wn__frame"), left, right, pic("guirnalda", "wn__garland"));
-  if (!neighbour) w.append(el("span", "wn__num", String(n)));
+  w.append(pic("ventana-dentro", "wn__in"), pic("ventana-marco", "wn__frame"), left, right, el("span", "wn__dim"), pic("guirnalda", "wn__garland"), el("span", "wn__num", String(n)));
   return w;
 }
 
@@ -214,25 +223,19 @@ function facadeWindow(n) {
 const facade = $("#facade");
 const wins = C.dias.map((_, i) => {
   const n = i + 1;
-  const { row, col, span } = cell[n];
+  const { row, col } = cell[n];
   const li = el("li", `win${row === 5 ? " win--ground" : ""}${n === 24 ? " win--door" : ""}`);
   li.dataset.edItem = "";
   li.dataset.day = n;
-  li.style.gridArea = `${row} / ${col} / span 1 / span ${span}`;
+  li.style.gridArea = `${row} / ${col}`;
   const btn = facadeWindow(n);
   btn.addEventListener("click", () => openDay(n));
   li.append(btn);
   facade.append(li);
   return { li, btn, n };
 });
-neighbours.forEach(([row, col]) => {
-  const c = el("span", "win deco is-open");
-  c.style.gridArea = `${row} / ${col}`;
-  c.append(facadeWindow(0));
-  $("#deco").append(c);
-});
 
-// Destellos en la guirnalda del techo (posiciones en % del techo recortado) y en el árbol.
+// Destellos en la guirnalda del techo (posiciones en % del techo recortado), en el árbol y en la corona.
 function twinkles(box, points) {
   points.forEach(([x, y], i) => {
     const t = el("i");
@@ -246,7 +249,18 @@ const ROOF_LIGHTS = [
   [54.2, 94.6], [58.3, 94.6], [66.2, 94.6], [70.3, 94.6], [79, 94.6], [83.5, 94.6], [92.5, 92.5],
 ];
 const TREE_LIGHTS = [[28, 66], [38, 80], [41.5, 44.5], [47.7, 69], [50.8, 41.7], [56, 23.5], [62.7, 28.5], [72, 60.7], [80.8, 74]];
+const WREATH_LIGHTS = [[22, 21], [13, 37.5], [12.3, 52.6], [20.5, 68.4], [29.5, 84], [37, 15.8], [57.5, 12.5], [73.3, 18.4], [83.6, 35.5], [88.4, 50], [82.9, 57.9], [71.2, 73.7]];
 twinkles($("#roof-twinkles"), ROOF_LIGHTS);
+
+// La corona va en el hueco del centro de la fachada
+{
+  const wreath = el("span", "wreath");
+  wreath.style.gridArea = `${wreathAt[0]} / ${wreathAt[1]}`;
+  const box = el("span", "wreath__box");
+  box.append(pic("corona"), twinkles(el("span", "twinkles"), WREATH_LIGHTS));
+  wreath.append(box);
+  $("#deco").append(wreath);
+}
 
 // La calle: x = centro (en anchos de edificio desde el centro del edificio), w = ancho, y = altura del pie.
 const BACK = [
@@ -282,8 +296,29 @@ function piece(p) {
   }
   return box;
 }
-$("#street").append(...BACK.map(piece));
-$("#street-front").append(el("div", "ground"), ...FRONT.map(piece));
+// Lo que se puede tocar en la calle (casas y árboles: la cámara vuela hasta ahí; el buzón repite la intro; el trineo suena)
+const targets = [];
+const built = (list, extra) =>
+  list.map((p) => {
+    const node = piece(p);
+    const more = extra?.(p);
+    if (more) targets.push({ el: node, p, aspect: aspectOf(p.img), ...more });
+    return node;
+  });
+$("#street").append(...built(BACK, () => ({})));
+$("#street-front").append(
+  el("div", "ground"),
+  ...built(FRONT, (p) => {
+    if (p.img === "buzon") return { action: () => replayIntro() };
+    if (p.img === "trineo")
+      return {
+        action: (t) => {
+          music.bells(5);
+          sparkleAt(t.el, { n: 12, spread: 70 });
+        },
+      };
+  })
+);
 
 function paintWindows() {
   const today = todayNumber();
@@ -301,24 +336,47 @@ function paintWindows() {
 paintWindows();
 setInterval(paintWindows, 60000); // a medianoche se enciende la siguiente sin recargar
 
-/* ---------- Vista ancha: se ve toda la calle ---------- */
+/* ---------- Explorar la calle: arrastrar, acercar, volar hasta una casa ---------- */
 
 const building = $("#calendario");
-let wide = false;
-function setWide(on) {
-  wide = on;
-  const B = building.offsetWidth || 1;
-  const s = on ? Math.min(1, Math.max(0.36, innerWidth / (5.1 * B))) : 1;
-  stage.style.setProperty("--s", s.toFixed(4));
-  $("#wide").setAttribute("aria-pressed", String(on));
-  $("#wide-text").textContent = on ? "cerca" : "ancho";
-  document.body.classList.toggle("is-wide", on);
+const wideBtn = $("#wide");
+const zoomUi = $("#zoom");
+const exploreHint = $("#explore-hint");
+const HINT_KEY = "ari-adviento-explora";
+let exploreTimer = 0;
+function showExploreHint() {
+  if (EDITING || ls.get(HINT_KEY) === "1" || document.body.classList.contains("is-locked")) return;
+  const touch = matchMedia("(pointer: coarse)").matches;
+  exploreHint.textContent = touch ? "arrastra para recorrer la calle · pellizca para acercar" : "arrastra para recorrer la calle · ctrl + rueda para acercar";
+  exploreHint.classList.add("is-on");
+  exploreTimer = setTimeout(hideExploreHint, 6500);
 }
-$("#wide").addEventListener("click", () => {
-  setWide(!wide);
-  if (wide) scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+function hideExploreHint() {
+  clearTimeout(exploreTimer);
+  if (!exploreHint.classList.contains("is-on")) return;
+  exploreHint.classList.remove("is-on");
+  ls.set(HINT_KEY, "1");
+}
+
+const cam = createCamera({
+  stage,
+  building,
+  reduceMotion,
+  targets,
+  onZoom(z, fit) {
+    const far = z <= fit + 0.05; // se ve toda la calle
+    wideBtn.setAttribute("aria-pressed", String(far));
+    $("#wide-text").textContent = far ? "cerca" : "ancho";
+  },
+  onGesture: hideExploreHint,
+  onFly(t) {
+    music.ornament(Math.floor(Math.random() * 5));
+    sparkleAt(t.el, { n: 12, spread: 80 });
+  },
 });
-addEventListener("resize", () => wide && setWide(true));
+wideBtn.addEventListener("click", () => (hideExploreHint(), cam.toggleWide()));
+$("#zoom-in").addEventListener("click", () => (hideExploreHint(), cam.zoomBy(1.4)));
+$("#zoom-out").addEventListener("click", () => (hideExploreHint(), cam.zoomBy(1 / 1.4)));
 
 /* ---------- La cámara: de la calle sube hasta el techo (como en el video) ---------- */
 
@@ -326,6 +384,11 @@ function headerIn() {
   if (reduceMotion) return document.body.classList.add("cam-done");
   document.body.classList.add("cam");
   nextFrame(() => document.body.classList.replace("cam", "cam-done"));
+}
+
+// Ya se puede recorrer la calle: la pista de cómo moverse sale una sola vez
+function calendarShown() {
+  setTimeout(showExploreHint, 1400);
 }
 
 // La toma empieza abierta (se ve la calle) y se acerca mientras sube.
@@ -346,6 +409,7 @@ function panUp(c0) {
     body.classList.remove("cam-run");
     stage.style.removeProperty("--cam");
     body.classList.replace("cam", "cam-done");
+    calendarShown();
   };
   const frame = (now) => {
     if (stop) return done();
@@ -369,17 +433,65 @@ const INTRO_KEY = `ari-adviento-carta-${YEAR}`;
 const mailbox = $("#mailbox");
 const envelope = $("#envelope");
 const letter = $("#letter");
+const letterText = $("#letter-text");
 $("#psst").textContent = C.intro.psst;
 $("#envelope-to").textContent = C.intro.sobre;
 $("#letter-date").textContent = C.intro.fecha;
-$("#letter-text").textContent = C.intro.carta;
+letterText.textContent = C.intro.carta;
 $("#open-cal-text").textContent = C.intro.boton;
 $("#mailbox-name").textContent = C.nombre;
+
+// Pueblito lejano (borroso) y copos grandes de enfrente: dan profundidad a la escena
+{
+  const FAR = [["casa-rosa", 1, 1], ["arbol", 11, 0.7], ["casa-verde", 19, 1], ["casa-azul", 32, 0.92], ["arbol", 42, 0.75], ["pasteleria", 50, 1], ["casa-amarilla", 65, 0.95], ["arbol", 76, 0.72], ["casa-rosa", 83, 0.9], ["arbol", 93, 0.66]];
+  $("#far").append(
+    ...FAR.map(([name, x, k]) => {
+      const img = pic(name);
+      img.style.cssText = `left:${x}%;--k:${k}`;
+      return img;
+    })
+  );
+  if (!reduceMotion) {
+    $("#flakes").append(
+      ...Array.from({ length: 12 }, () => {
+        const size = 14 + Math.random() * 46;
+        const f = el("i");
+        f.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--s:${size.toFixed(0)}px;--o:${(0.25 + size / 120).toFixed(2)};--b:${(1 + size / 14).toFixed(1)}px;--d:${(11 + Math.random() * 10).toFixed(1)}s;--w:${(-Math.random() * 20).toFixed(1)}s;--dx:${(-40 + Math.random() * 80).toFixed(0)}px`;
+        return f;
+      })
+    );
+  }
+}
+
+// Con el mouse, la escena se mueve un poquito (cada capa distinto)
+{
+  let px = 0;
+  let py = 0;
+  let gx = 0;
+  let gy = 0;
+  let raf = 0;
+  const glide = () => {
+    px += (gx - px) * 0.08;
+    py += (gy - py) * 0.08;
+    intro.style.setProperty("--px", px.toFixed(3));
+    intro.style.setProperty("--py", py.toFixed(3));
+    raf = Math.abs(gx - px) + Math.abs(gy - py) > 0.002 ? requestAnimationFrame(glide) : 0;
+  };
+  if (!reduceMotion)
+    intro.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      gx = (e.clientX / innerWidth - 0.5) * 2;
+      gy = (e.clientY / innerHeight - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(glide);
+    });
+}
 
 function lockIntro(lock) {
   document.body.classList.toggle("is-locked", lock);
   page.inert = lock;
   bar.hidden = lock;
+  zoomUi.hidden = lock;
+  cam.enable(!lock);
 }
 
 // El sobre empieza escondido dentro del buzón: --mx/--my = del centro de la pantalla a la boca del buzón.
@@ -409,6 +521,17 @@ function toStep(step) {
   letter.tabIndex = step === "abre" ? 0 : -1;
 }
 
+let typing = null;
+let ctaTimer = 0;
+function showCta() {
+  clearTimeout(ctaTimer);
+  if (!cta.hidden || intro.dataset.step !== "leer") return;
+  cta.hidden = false;
+  nextFrame(() => cta.classList.add("is-on"));
+  cta.focus({ preventScroll: true });
+  sparkleAt(cta, { n: 10, spread: 70 });
+}
+
 mailbox.addEventListener("animationend", () => mailbox.classList.remove("is-shake"));
 mailbox.addEventListener("click", () => {
   const step = intro.dataset.step;
@@ -417,6 +540,7 @@ mailbox.addEventListener("click", () => {
     music.bells(6);
     aimMail();
     replay(mailbox, "is-shake");
+    sparkleAt(mailbox, { n: 14, spread: 90 });
     toStep("sale");
     setTimeout(() => envelope.focus({ preventScroll: true }), T(700));
   } else if (step === "sale") mail.click();
@@ -430,15 +554,18 @@ mail.addEventListener("click", () => {
   } else if (step === "sobre") {
     music.gift();
     toStep("abre");
+    setTimeout(() => sparkleAt(envelope, { n: 10, spread: 100 }), T(500));
     setTimeout(() => letter.focus({ preventScroll: true }), T(900));
   } else if (step === "abre") {
     music.ornament(3);
     toStep("leer");
-    setTimeout(() => {
-      cta.hidden = false;
-      nextFrame(() => cta.classList.add("is-on"));
-      cta.focus({ preventScroll: true });
-    }, T(1350));
+    // La carta sube y se acerca; cuando llega, se escribe sola (tocarla otra vez la muestra completa)
+    typing = typewriter(letterText, C.intro.carta, { delay: T(1000) });
+    ctaTimer = setTimeout(showCta, T(typing.duration + 500));
+    setTimeout(() => sparkleAt(letter, { n: 10, spread: 110 }), T(1050));
+  } else if (step === "leer" && cta.hidden) {
+    typing?.finish();
+    showCta();
   }
 });
 letter.addEventListener("keydown", (e) => {
@@ -448,16 +575,21 @@ letter.addEventListener("keydown", (e) => {
 });
 
 let firstVisit = true; // la cámara solo sube la primera vez (al releer la carta, no)
+let replaying = FORCE_INTRO; // viéndola otra vez: no cuenta como "ya la leyó"
 cta.addEventListener("click", () => {
-  ls.set(INTRO_KEY, "1");
-  action("adviento_carta");
+  if (!replaying && !EDITING) {
+    ls.set(INTRO_KEY, "1");
+    action("adviento_carta");
+  }
   music.star();
+  sparkleAt(cta, { n: 22, spread: 140 });
   intro.classList.add("is-out");
   setTimeout(() => (intro.hidden = true), T(1100));
   lockIntro(false);
   if (!firstVisit || reduceMotion) {
     scrollTo(0, 0);
-    return headerIn();
+    headerIn();
+    return calendarShown();
   }
   firstVisit = false;
   // Empieza a nivel de la calle, con la calle completa, y sube acercándose al techo.
@@ -468,9 +600,12 @@ cta.addEventListener("click", () => {
   setTimeout(() => panUp(c0), 1000);
 });
 
+// "Releer la carta": directo al sobre
 $("#reread").addEventListener("click", () => {
-  if (EDITING) return;
+  if (EDITING || !day.hidden) return;
   firstVisit = false;
+  replaying = true;
+  typing?.finish();
   cta.hidden = true;
   cta.classList.remove("is-on");
   intro.hidden = false;
@@ -481,7 +616,34 @@ $("#reread").addEventListener("click", () => {
   setTimeout(() => envelope.focus({ preventScroll: true }), T(600));
 });
 
-/* ---------- Un día: la ventana vuela al frente, se abren los postigos y sale el vale (o la notita) ---------- */
+// "Ver la intro": todo desde el principio (el buzón, el sobre, la carta y la cámara subiendo)
+function replayIntro() {
+  if (!day.hidden || !intro.hidden) return;
+  replaying = true;
+  firstVisit = true;
+  hideExploreHint();
+  cam.stop();
+  typing?.finish();
+  clearTimeout(ctaTimer);
+  letterText.textContent = C.intro.carta;
+  cta.hidden = true;
+  cta.classList.remove("is-on");
+  document.body.classList.remove("cam", "cam-done", "cam-run");
+  // Se acomoda todo de golpe (sin transiciones) y la intro aparece con un fundido
+  intro.classList.add("is-reset", "is-out");
+  intro.hidden = false;
+  toStep("buzon");
+  aimMail();
+  lockIntro(true);
+  void intro.offsetWidth;
+  intro.classList.remove("is-reset");
+  void intro.offsetWidth;
+  intro.classList.remove("is-out");
+  intro.classList.add("is-ready");
+}
+$("#replay").addEventListener("click", () => !EDITING && replayIntro());
+
+/* ---------- Un día: la ventana vuela al frente, se abren los postigos y salen las tarjetas ---------- */
 
 const day = $("#day");
 const dayStage = $("#day-stage");
@@ -490,6 +652,7 @@ const dayHint = $("#day-hint");
 let current = 0;
 let busy = false;
 let closing = false;
+let deck = null; // { el, slots, chips, order } mientras las tarjetas están afuera
 
 function sayDay(text) {
   dayHint.classList.remove("is-on");
@@ -497,19 +660,22 @@ function sayDay(text) {
   if (text) nextFrame(() => dayHint.classList.add("is-on"));
 }
 
+// Lo que hay adentro de la ventana, chiquito: una miniatura por pieza (la primera arriba)
+function itemFor(n) {
+  const item = el("span", "bw__item");
+  const ctx = ctxFor(n);
+  piezasDe(C.dias[n - 1], EDITING).forEach(({ tipo, cfg }) => item.append(miniDe(tipo, cfg, ctx)));
+  return item;
+}
+
 // La ventana grande. En las que todavía no tocan no se pone nada adentro (ni escondido): sin spoilers.
 function bigWindow(n) {
-  const d = C.dias[n - 1];
   const door = n === 24;
   const bw = el("div", door ? "bw bw--door" : "bw");
   bw.tabIndex = 0;
   bw.setAttribute("role", "button");
   bw.setAttribute("aria-label", unlocked(n) ? `Abrir el ${dayName(n)}` : `${dayName(n)}: todavía cerrada`);
-  let item = null;
-  if (unlocked(n)) {
-    item = el("span", `bw__item mini ${d.vale ? "mini--vale" : "mini--nota"}`);
-    item.append(el("b", "", d.vale ? UI.vale : "para ti"), el("span", "", d.vale || "una notita"));
-  }
+  const item = unlocked(n) ? itemFor(n) : null;
   if (door) {
     bw.append(pic("puerta", "bw__door"), pic("puerta-luces", "lights"), el("span", "bw__light"));
     if (item) bw.append(item);
@@ -533,41 +699,70 @@ function bigWindow(n) {
   return bw;
 }
 
-function cardFor(n) {
+// El mazo de tarjetas del día: de 1 a 3 (cupón, nota, foto) apiladas; tocar una de atrás la pasa al frente.
+function buildDeck(n, front = 0) {
   const d = C.dias[n - 1];
-  const card = el("div", "card");
-  if (d.vale) {
-    const c = el("div", "coupon");
-    const main = el("div", "coupon__main");
-    main.append(el("p", "coupon__kicker", UI.vale), el("p", "coupon__title", d.vale));
-    if (d.mensaje) main.append(el("p", "coupon__note", d.mensaje));
-    main.append(el("p", "coupon__from", `de ${C.firma}`));
-    c.append(el("span", "coupon__side coupon__side--l", `No. ${String(n).padStart(2, "0")}`), main, el("span", "coupon__side coupon__side--r", "Vale ♥"));
-    card.append(c);
-  } else {
-    const note = el("div", "note");
-    const body = el("div", "note__body");
-    if (d.foto) {
-      const img = el("img", "note__photo");
-      img.alt = "";
-      resolveMedia(d.foto).then((u) => (u ? (img.src = u) : img.remove()));
-      body.append(img);
-    }
-    body.append(el("p", "note__text", d.mensaje), el("p", "note__from", `— ${C.firma}`));
-    note.append(body);
-    card.append(note);
-  }
+  const ctx = ctxFor(n);
+  const list = piezasDe(d, EDITING);
+  const wrap = el("div", "deck");
+  const slots = list.map(({ tipo, cfg }, i) => {
+    const slot = el("div", "slot");
+    slot.append(cartaDe(tipo, cfg, ctx));
+    const x = el("button", "card__x", "×");
+    x.type = "button";
+    x.setAttribute("aria-label", "Cerrar");
+    x.addEventListener("click", closeDay);
+    slot.append(x);
+    slot.addEventListener("click", (e) => {
+      if (!deck || e.target.closest(".card__x") || slot.dataset.p === "0") return;
+      e.stopPropagation();
+      bringTo(i);
+    });
+    wrap.append(slot);
+    return slot;
+  });
+  const chips = list.length > 1 ? list.map(({ tipo }, i) => Object.assign(el("button", "chip", NOMBRES[tipo]), { type: "button", onclick: () => bringTo(i) })) : [];
+  const nodes = [wrap];
+  if (chips.length) nodes.push(el("div", "deck__chips"));
+  if (chips.length) nodes[1].append(...chips);
   if (d.enlace) {
     const a = el("a", "card__link", `${d.boton || "Abrir"} →`);
     a.href = d.enlace;
-    card.append(a);
+    nodes.push(a);
   }
-  const x = el("button", "card__x", "×");
-  x.type = "button";
-  x.setAttribute("aria-label", "Cerrar");
-  x.addEventListener("click", closeDay);
-  card.append(x);
-  return card;
+  const order = slots.map((_, i) => i);
+  deck = { el: wrap, slots, chips, order: front > 0 && front < order.length ? [front, ...order.filter((k) => k !== front)] : order };
+  layoutDeck();
+  return nodes;
+}
+
+function layoutDeck() {
+  if (!deck) return;
+  const front = deck.slots[deck.order[0]];
+  const measured = front.isConnected && front.offsetWidth > 0;
+  deck.order.forEach((idx, pos) => {
+    const slot = deck.slots[idx];
+    slot.dataset.p = String(pos);
+    slot.style.setProperty("--p", String(pos));
+    if (!measured || pos === 0) return;
+    // Las de atrás se asoman siempre por arriba y por un lado, aunque sean más chicas que la del frente
+    const dw = Math.max(0, (front.offsetWidth - slot.offsetWidth) / 2);
+    const dh = Math.max(0, (front.offsetHeight - slot.offsetHeight) / 2);
+    slot.style.setProperty("--dx", `${(pos === 1 ? 1 : -1) * (dw + 24)}px`);
+    slot.style.setProperty("--dy", `${-(dh + 16 + (pos - 1) * 14)}px`);
+  });
+  deck.chips.forEach((chip, i) => {
+    chip.classList.toggle("is-on", deck.order[0] === i);
+    chip.setAttribute("aria-pressed", String(deck.order[0] === i));
+  });
+}
+
+function bringTo(i) {
+  if (!deck || deck.order[0] === i) return;
+  deck.order = [i, ...deck.order.filter((k) => k !== i)];
+  layoutDeck();
+  replay(deck.slots[i], "is-lift");
+  music.ornament(i + 1);
 }
 
 function render(n) {
@@ -581,9 +776,15 @@ function render(n) {
   const bw = bigWindow(n);
   if (unlocked(n) && (EDITING || opened.has(n))) bw.classList.add("is-open");
   dayStage.replaceChildren(bw);
-  dayFront.replaceChildren();
+  clearFront();
   sayDay("");
   return bw;
+}
+
+function clearFront() {
+  deck = null;
+  dayFront.replaceChildren();
+  dayFront.classList.remove("has-deck", "is-in", "is-out");
 }
 
 // El pedazo de la ventana grande que corresponde a la ventana de la fachada (el marco, o toda la puerta).
@@ -606,16 +807,16 @@ function nope(n, bw) {
   sayDay(`${UI.cerrada} ${dayName(n)}. Faltan ${left} ${left === 1 ? "día" : "días"}.`);
 }
 
-// Ya llegó la ventana al frente: según el día, se queda cerrada, invita a abrirla o saca su tarjeta.
+// Ya llegó la ventana al frente: según el día, se queda cerrada, invita a abrirla o saca sus tarjetas.
 function arrive(n, bw) {
   if (current !== n || !bw.isConnected) return;
   if (!unlocked(n)) return nope(n, bw);
-  if (bw.classList.contains("is-open")) return setTimeout(() => current === n && !dayFront.firstElementChild && bw.isConnected && pullCard(n, bw), T(260));
+  if (bw.classList.contains("is-open")) return setTimeout(() => current === n && !deck && bw.isConnected && pullCard(n, bw), T(260));
   sayDay(UI.tocar);
 }
 
 function tapWindow(n, bw) {
-  if (busy || closing || dayFront.firstElementChild) return;
+  if (busy || closing || deck) return;
   if (!unlocked(n)) {
     music.ornament(0);
     return nope(n, bw);
@@ -624,30 +825,40 @@ function tapWindow(n, bw) {
     bw.classList.add("is-open");
     music.ornament(n % 5);
     sayDay(UI.sacar);
+    setTimeout(() => bw.isConnected && sparkleAt(bw, { n: 12, spread: 80 }), T(600));
     return;
   }
   pullCard(n, bw);
 }
 
-// Lo de adentro sale volando y se hace grande: el vale (o la notita).
-function pullCard(n, bw) {
+// Lo de adentro sale volando y se hace grande: las tarjetas del día (con instant = true aparecen sin vuelo, para repintar al editar).
+function pullCard(n, bw, instant = false, front = 0) {
   const item = $(".bw__item", bw);
-  const card = cardFor(n);
-  dayFront.replaceChildren(card);
-  sayDay("");
-  music.gift();
-  markOpened(n);
-  bw.classList.add("is-back");
-  if (reduceMotion || !item) return card.classList.add("is-in");
+  const nodes = buildDeck(n, front);
+  dayFront.replaceChildren(...nodes);
+  dayFront.classList.add("has-deck");
+  layoutDeck(); // ya con tamaño: acomoda cuánto se asoma cada tarjeta de atrás
+  if (!instant) {
+    sayDay("");
+    music.gift();
+    markOpened(n);
+    bw.classList.add("is-back");
+  }
+  const land = () => {
+    deck?.el.classList.add("is-in");
+    dayFront.classList.add("is-in");
+    if (!instant) setTimeout(() => deck && sparkleAt(deck.slots[deck.order[0]], { n: 14, spread: 130 }), T(520));
+  };
+  if (instant || reduceMotion || !item) return land();
   const a = item.getBoundingClientRect();
-  const b = card.getBoundingClientRect();
-  card.classList.add("is-flip");
-  card.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}) rotate(-4deg)`;
+  const b = deck.el.getBoundingClientRect();
+  deck.el.classList.add("is-flip");
+  deck.el.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}) rotate(-4deg)`;
   item.style.visibility = "hidden";
   nextFrame(() => {
-    card.classList.remove("is-flip");
-    card.style.transform = "";
-    card.classList.add("is-in");
+    deck?.el.classList.remove("is-flip");
+    if (deck) deck.el.style.transform = "";
+    land();
   });
 }
 
@@ -655,6 +866,8 @@ function openDay(n) {
   if (busy || closing || !day.hidden) return;
   busy = true;
   music.start();
+  hideExploreHint();
+  cam.enable(false);
   if (!unlocked(n)) action("adviento_cerrada");
   const { li, btn } = wins[n - 1];
   day.hidden = false;
@@ -684,16 +897,16 @@ function closeDay() {
   const n = current;
   const { li, btn } = wins[n - 1];
   const bw = dayStage.firstElementChild;
-  const card = dayFront.firstElementChild;
 
-  // Detrás del fondo (opaco) se acomoda la página para que la ventana de ese día quede a la vista.
+  // Detrás del fondo (opaco) se acomoda la calle para que la ventana de ese día quede a la vista.
+  cam.reveal(btn.getBoundingClientRect());
   const r = btn.getBoundingClientRect();
   if (r.top < 70 || r.bottom > innerHeight - 90) scrollBy(0, r.top + r.height / 2 - innerHeight / 2);
   // La fachada ya la muestra como quedó (abierta o no), sin animar: la grande aterriza encima.
   li.classList.add("is-away", "no-anim");
   paintWindows();
 
-  card?.classList.add("is-out");
+  if (deck) dayFront.classList.add("is-out");
   day.classList.remove("is-in");
   sayDay("");
   if (bw && !reduceMotion) {
@@ -705,14 +918,16 @@ function closeDay() {
     day.hidden = true;
     document.body.classList.remove("is-day");
     dayStage.replaceChildren();
-    dayFront.replaceChildren();
+    clearFront();
     li.classList.remove("is-away");
     nextFrame(() => li.classList.remove("no-anim"));
     if (justOpened.delete(n)) {
       replay(li, "is-fresh");
+      sparkleAt(btn, { n: 16, spread: 90 });
       setTimeout(() => li.classList.remove("is-fresh"), 2400);
     }
     closing = false;
+    cam.enable(!document.body.classList.contains("is-locked"));
     btn.focus({ preventScroll: true });
   }, T(780));
 }
@@ -765,23 +980,60 @@ day.addEventListener(
   "click",
   (e) => {
     if (swiped) return e.stopPropagation();
-    // Con la tarjeta afuera, tocar fuera de ella cierra.
-    if (dayFront.firstElementChild && !e.target.closest(".card, .day__nav, .day__close")) {
+    // Con las tarjetas afuera, tocar fuera de ellas cierra.
+    if (deck && !e.target.closest(".slot, .chip, .card__link, .day__nav, .day__close, .day__edit")) {
       e.stopPropagation();
       closeDay();
     }
   },
   true
 );
+// La tarjeta del frente se inclina un poco hacia el mouse
+tilt(dayFront, () => deck?.slots[deck.order[0]]?.firstElementChild);
 
-/* ---------- Arranque ---------- */
+/* ---------- Modo edición ---------- */
+
+// Cada cambio en el panel de edición (js/edit.js) se ve al instante: se repinta el día abierto, sin recargar la página.
+let redraw = 0;
+addEventListener("ari:change", (e) => {
+  const m = /^dias(?:\.(\d+))?(?:\.|$)/.exec(e.detail.path);
+  if (!m) return;
+  e.preventDefault(); // ya se repinta aquí
+  const only = m[1] == null ? null : Number(m[1]); // sin número = cambió la lista entera (por ejemplo, "usar este diseño en todos los días")
+  const dias = e.detail.draft.dias;
+  if (only == null) C.dias = Array.from({ length: 24 }, (_, k) => dayFrom(dias, k));
+  else C.dias[only] = dayFrom(dias, only);
+  clearTimeout(redraw);
+  redraw = setTimeout(() => {
+    paintWindows();
+    if (day.hidden || (only != null && current !== only + 1)) return;
+    const n = current;
+    const bw = dayStage.firstElementChild;
+    $("#day-song").textContent = C.dias[n - 1].cancion ? `♫ ${C.dias[n - 1].cancion}` : "";
+    const fresh = itemFor(n);
+    $(".bw__item", bw)?.replaceWith(fresh);
+    if (!deck) return;
+    fresh.style.visibility = "hidden"; // las tarjetas ya están afuera
+    pullCard(n, bw, true, deck.order[0]); // se repintan sin volar, dejando al frente la que se estaba viendo
+  }, 90);
+});
+// Si el panel de edición cambia de día, el día abierto lo sigue
+addEventListener("ari:item-open", (e) => {
+  if (e.detail.path !== "dias" || day.hidden || busy || closing) return;
+  const n = e.detail.index + 1;
+  if (n !== current) go(n - current);
+});
 
 // Modo edición: la intro se muestra arriba como tarjetas editables y todas las ventanas están abiertas.
 function introPreview() {
   const ed = (node, path) => ((node.dataset.ed = path), node);
+  const play = el("button", "intro-edit__play", "▶ Ver la intro como la verá ella");
+  play.type = "button";
+  play.addEventListener("click", replayIntro);
   const box = el("div", "intro-edit");
   box.append(
     el("p", "intro-edit__tag", "La intro · así se edita (ella ve el buzón, el sobre y la carta)"),
+    play,
     ed(el("p", "intro-edit__psst", C.intro.psst), "intro.psst"),
     ed(el("p", "intro-edit__to", C.intro.sobre), "intro.sobre"),
     ed(el("p", "intro-edit__small", C.intro.sobreHint), "intro.sobreHint"),
@@ -789,24 +1041,39 @@ function introPreview() {
     ed(el("p", "intro-edit__small", C.intro.fecha), "intro.fecha"),
     ed(el("p", "intro-edit__letter", C.intro.carta), "intro.carta"),
     ed(el("p", "cta intro-edit__cta", C.intro.boton), "intro.boton"),
-    el("p", "intro-edit__tag", "Las ventanas: toca ✎ en cada una para cambiar su vale, mensaje, foto o canción")
+    el("p", "intro-edit__tag", "Las ventanas: toca ✎ en cada una (o ábrela y toca “Editar recompensa”) para cambiar su cupón, nota, foto o canción")
   );
   page.prepend(box);
 }
 
 if (EDITING) {
+  // Al editar, el botón de la ventana abierta lleva directo al panel de ese día
+  const edit = el("button", "day__edit", "✎ Editar recompensa");
+  edit.type = "button";
+  edit.addEventListener("click", () => dispatchEvent(new CustomEvent("ari:edit-item", { detail: { path: "dias", index: current - 1 } })));
+  day.append(edit);
+}
+
+/* ---------- Arranque ---------- */
+
+const townImages = () => $$("img", $("#town"));
+if (EDITING) {
   introPreview();
   intro.hidden = true;
   lockIntro(false);
-} else if (ls.get(INTRO_KEY) === "1") {
-  // Ya leyó la carta antes: directo al calendario.
+} else if (!FORCE_INTRO && ls.get(INTRO_KEY) === "1") {
+  // Ya leyó la carta antes: directo al calendario (cuando ya cargó la calle, para que no aparezca a pedazos).
   intro.hidden = true;
+  await settle(townImages());
   lockIntro(false);
   headerIn();
+  calendarShown();
 } else {
   intro.hidden = false;
   lockIntro(true);
   aimMail();
-  intro.classList.add("is-ready"); // ya hay textos: sale la burbuja
+  await settle($$("img", intro), 1500);
+  aimMail();
+  intro.classList.add("is-ready"); // ya hay textos e imágenes: sale la burbuja
 }
 markRendered("adviento");

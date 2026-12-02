@@ -5,7 +5,10 @@
 // settings: bloques del panel "Ajustes" (lo que no está a la vista o no es un texto simple).
 //
 // Para una página nueva: agrega aquí su entrada, ponle data-ed a los textos en el HTML y listo.
-// Campo: { k | path, label, type: text | textarea | datetime | range | image | audio | spotify | list }
+// Campo: { k | path, label, type: text | textarea | datetime | range | image | audio | spotify | list | premio }
+//   premio = el editor completo de la recompensa de un día del calendario (js/premio-editor.js)
+
+import ADVIENTO from "./adviento-contenido.js";
 
 // Páginas a las que el admin salta desde la barra del modo edición (aunque todavía no sea "la hora").
 export const PAGES = [
@@ -168,18 +171,8 @@ export default {
 
   adviento: {
     lists: {
-      dias: {
-        label: "día",
-        fixed: true,
-        fields: [
-          { k: "vale", label: "Vale por… (déjalo vacío para que sea una notita)" },
-          { k: "mensaje", label: "Mensaje", type: "textarea", rows: 3 },
-          { k: "foto", label: "Foto (opcional, sale en la notita)", type: "image" },
-          { k: "cancion", label: "Canción del día" },
-          { k: "boton", label: "Botón (opcional)" },
-          { k: "enlace", label: "Enlace del botón (ej. navidad.html)" },
-        ],
-      },
+      // Cada día lleva su propio editor de recompensas (js/premio-editor.js): cupón, nota y foto, solas o combinadas
+      dias: { label: "día", fixed: true, wide: true, fields: [{ type: "premio", defaults: ADVIENTO.dias }] },
     },
     settings: [
       {
@@ -197,6 +190,8 @@ export default {
           { path: "ui.tocar", label: "Pista al abrir un día" },
           { path: "ui.sacar", label: "Pista con los postigos abiertos" },
           { path: "ui.cerrada", label: "Si toca una ventana que aún no toca (después va la fecha)" },
+          { path: "ui.intro", label: "Enlace para ver la intro otra vez" },
+          { path: "ui.releer", label: "Enlace para releer la carta" },
         ],
       },
       { title: "Música", fields: [{ path: "musica", label: "Canción de fondo (si no hay, suena “Noche de paz”)", type: "audio" }] },

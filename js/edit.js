@@ -10,6 +10,7 @@
 import { aliasMedia, docFor, draftStore, editMode, files, getAt, getContent, isLocal, putDoc, resolveMedia, setAt, setEditMode, NoDatabase } from "./content.js";
 import SCHEMAS, { PAGES } from "./edit-schemas.js";
 import { BLOCK_TYPES, applyHidden, applyStyleKey, applyStyleTo, newId, renderBlock, sectionsOf } from "./blocks.js";
+import { premioEditor } from "./premio-editor.js";
 
 const CHUNK = 900_000; // Firestore limita cada documento a 1 MiB: los archivos se guardan en trozos.
 const SCROLL_KEY = "ari-edit-scroll";
@@ -152,12 +153,14 @@ const undo = () => travel("u", "r", "No hay nada que deshacer");
 const redo = () => travel("r", "u", "No hay nada que rehacer");
 
 // Cambia un valor del contenido y lo refleja en todos los elementos de la página que lo muestran.
+// La página también puede repintarse sola: escucha `ari:change` ({ path, value, draft }) y, si ya lo hizo, llama a preventDefault().
 function change(path, value, source) {
   setAt(draft, path, value);
   markDirty();
   const shown = $$(`[data-ed="${path}"]`);
   shown.forEach((n) => n !== source && n.textContent !== value && (n.textContent = value));
-  if (!shown.length && !$$(`[data-ed-img="${path}"]`).length) needReload = true; // no se ve en la página: hay que repintar al cerrar
+  const handled = !dispatchEvent(new CustomEvent("ari:change", { cancelable: true, detail: { path, value, draft } }));
+  if (!shown.length && !$$(`[data-ed-img="${path}"]`).length && !handled) needReload = true; // no se ve en la página: hay que repintar al cerrar
   if (shown.length) clearTimeout(change.t), (change.t = setTimeout(() => dispatchEvent(new Event("resize")), 300));
 }
 
@@ -183,6 +186,7 @@ async function activate() {
   $$(".reveal").forEach((n) => n.classList.add("is-in"));
 
   installGuards();
+  addEventListener("ari:edit-item", (e) => openItem(e.detail.path, e.detail.index)); // la página pide abrir el panel de un elemento
   $$("[data-ed]").forEach(makeText);
   $$("[data-ed-img]").forEach((n) => n.classList.add("ed-img"));
   document.addEventListener("focusin", (e) => {
@@ -642,7 +646,7 @@ function runAction(btn) {
   const owner = tools.find((t) => t.box.contains(btn) || t.box === btn);
   const i = owner?.item?._i ?? -1;
 
-  if (act === "edit") return openPanel(`${cap(def.label)} ${i + 1}`, [fieldsFor(def.fields, `${path}.${i}`)]);
+  if (act === "edit") return openItem(path, i);
   checkpoint();
   if (act === "add") arr.push(structuredClone(def.new));
   else if (act === "del") {
@@ -652,6 +656,26 @@ function runAction(btn) {
   markDirty();
   reloadPage();
 }
+
+// Panel con todos los campos de un elemento de una lista (el ✎ de cada elemento, o lo pide la página con `ari:edit-item`).
+function openItem(path, i) {
+  const def = schema.lists[path];
+  const list = getAt(draft, path);
+  if (!def?.fields || !Array.isArray(list) || !(i >= 0 && i < list.length)) return;
+  openPanel(`${cap(def.label)} ${i + 1}`, [fieldsFor(def.fields, `${path}.${i}`)], { cls: def.wide ? "ed-panel--wide" : "" });
+  dispatchEvent(new CustomEvent("ari:item-open", { detail: { path, index: i } })); // la página puede mostrar ese mismo elemento
+}
+
+// Lo que el editor de recompensas (js/premio-editor.js) necesita de aquí
+const premioApi = {
+  h,
+  get: (p) => getAt(draft, p),
+  put: (p, v) => setAt(draft, p, v), // escribe sin marcar el borrador como cambiado
+  set: (p, v) => change(p, v),
+  checkpoint: () => checkpoint(),
+  pickImage: (max) => pickImage(max),
+  open: (path, i) => openItem(path, i),
+};
 
 /* ---------- Bloques libres ---------- */
 
@@ -806,14 +830,14 @@ function openStylePanel(key, blockIndex) {
 
 /* ---------- Panel de campos (elementos, estilo y ajustes) ---------- */
 
-function openPanel(title, bodies, { history = true } = {}) {
+function openPanel(title, bodies, { history = true, cls = "" } = {}) {
   closePanel(false);
   needReload = false;
   if (history) checkpoint();
   const body = h("div", { class: "ed-panel__body", "data-lenis-prevent": true }, ...bodies);
   panel = h(
     "aside",
-    { class: "ed-ui ed-panel", "aria-label": title },
+    { class: `ed-ui ed-panel ${cls}`.trim(), "aria-label": title },
     h("div", { class: "ed-panel__grab", "aria-hidden": "true" }),
     h("header", { class: "ed-panel__head" }, h("p", { class: "ed-panel__title" }, title), h("button", { type: "button", class: "ed-btn ed-btn--sm", onclick: () => closePanel(true) }, "Listo")),
     body
@@ -843,6 +867,7 @@ function refreshInputs() {
 }
 
 function fieldEl(f, base) {
+  if (f.type === "premio") return premioEditor(premioApi, base, f); // el editor completo de la recompensa de un día
   const path = f.path ?? (base ? `${base}.${f.k}` : f.k);
   const type = f.type || "text";
   const label = f.label && h("span", { class: "ed-label" }, f.label);
