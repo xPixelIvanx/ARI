@@ -6,6 +6,7 @@ import { createCamera } from "./adviento-camara.js";
 import { reduceMotion, sparkleAt, tilt, typewriter } from "./adviento-fx.js";
 import { NOMBRES, cartaDe, diaDe, estaVacia, miniDe, piezasDe } from "./premio.js";
 import { avisoCofre, cofre } from "./cofre.js";
+import { itemAdviento } from "./cofre-items.js";
 
 /* ---------- Utilidades ---------- */
 
@@ -183,9 +184,8 @@ whenRole().then((ari) => {
 
 // El cupón de cada ventanita que abre se guarda en su cofre (lo ve en el carrusel, botón "Cofre"); los de días ya abiertos, sin avisar.
 function guardarCupon(n, silencio = false) {
-  const d = C.dias[n - 1];
-  if (EDITING || !d || !d.piezas.includes("cupon") || estaVacia("cupon", d.cupon)) return;
-  const nuevo = cofre.add({ id: `adviento-${YEAR}-${n}`, origen: "adviento", titulo: d.cupon.titulo, n, firma: C.firma, vale: UI.vale, premio: { piezas: ["cupon"], cupon: d.cupon } });
+  if (EDITING) return;
+  const nuevo = cofre.add(itemAdviento(C.dias[n - 1], n, { year: YEAR, firma: C.firma, vale: UI.vale }));
   if (nuevo && !silencio) setTimeout(() => avisoCofre(), 2600);
 }
 opened.forEach((n) => guardarCupon(n, true));

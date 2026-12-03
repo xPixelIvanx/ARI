@@ -6,6 +6,10 @@
 //   - zona: { id, titulo, texto, boton, enlace } si el tesoro abre una zona secreta en el carrusel
 //   - usado: fecha en que usó el cupón ("" si todavía no)
 // Códigos canjeados: codigos[código] = fecha.
+// Quitados por el admin (panel > una cuenta > Cofre): quitados[id] = fecha. Ese tesoro ya no sale ni se vuelve a guardar,
+// a menos que el admin se lo vuelva a dar (el tesoro regalado trae "dado" con una fecha más nueva). Ver js/cofre-items.js.
+
+import { visible } from "./cofre-items.js";
 
 const KEY = "ari-cofre";
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
@@ -13,9 +17,9 @@ const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 function read() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "{}");
-    return { items: isObj(s.items) ? s.items : {}, codigos: isObj(s.codigos) ? s.codigos : {} };
+    return { items: isObj(s.items) ? s.items : {}, codigos: isObj(s.codigos) ? s.codigos : {}, quitados: isObj(s.quitados) ? s.quitados : {} };
   } catch {
-    return { items: {}, codigos: {} };
+    return { items: {}, codigos: {}, quitados: {} };
   }
 }
 let state = read();
@@ -37,22 +41,43 @@ function push(patch) {
     .catch(() => {});
 }
 
-// Al entrar: se junta lo de la cuenta (otro dispositivo) con lo de aquí, y lo que solo estaba aquí se sube.
-whenRole().then((ari) => {
-  const remote = ari.profile?.cofre || {};
+const mayor = (a, b) => String(a || "") > String(b || "");
+const completo = (it) => isObj(it) && it.titulo != null; // en la cuenta puede haber solo { usado } de un tesoro
+
+// Junta lo de la cuenta (otro dispositivo, o lo que el admin dio o quitó) con lo de aquí, y sube lo que solo estaba aquí.
+function merge(remote = {}) {
+  const rItems = isObj(remote.items) ? remote.items : {};
+  const rQuit = isObj(remote.quitados) ? remote.quitados : {};
+  const rCod = isObj(remote.codigos) ? remote.codigos : {};
   const up = { items: {}, codigos: {} };
   let local = false;
-  for (const [id, it] of Object.entries(remote.items || {})) {
+  for (const [id, t] of Object.entries(rQuit)) if (mayor(t, state.quitados[id])) (state.quitados[id] = t), (local = true);
+  for (const [id, it] of Object.entries(rItems)) {
+    if (!completo(it)) continue;
     const mine = state.items[id];
-    if (!mine) (state.items[id] = it), (local = true);
+    if (!mine || mayor(it.dado, mine.dado)) (state.items[id] = { ...it, id }), (local = true);
     else if (it.usado && !mine.usado) (mine.usado = it.usado), (local = true);
-    else if (mine.usado && !it.usado) up.items[id] = mine;
+    else if (mine.usado && !it.usado) up.items[id] = { usado: mine.usado };
   }
-  for (const [id, it] of Object.entries(state.items)) if (!remote.items?.[id]) up.items[id] = it;
-  for (const [c, t] of Object.entries(remote.codigos || {})) if (!state.codigos[c]) (state.codigos[c] = t), (local = true);
-  for (const [c, t] of Object.entries(state.codigos)) if (!remote.codigos?.[c]) up.codigos[c] = t;
+  // Lo que el admin quitó desaparece de aquí también
+  for (const [id, it] of Object.entries(state.items)) if (!visible(it, state.quitados)) delete state.items[id], (local = true);
+  for (const [id, it] of Object.entries(state.items)) if (!completo(rItems[id]) || mayor(it.dado, rItems[id].dado)) up.items[id] = it;
+  for (const [c, t] of Object.entries(rCod)) if (!state.codigos[c]) (state.codigos[c] = t), (local = true);
+  for (const [c, t] of Object.entries(state.codigos)) if (!rCod[c]) up.codigos[c] = t;
   if (local) (save(), changed());
-  if (Object.keys(up.items).length || Object.keys(up.codigos).length) push(up);
+  if (!Object.keys(up.items).length) delete up.items;
+  if (!Object.keys(up.codigos).length) delete up.codigos;
+  if (Object.keys(up).length) push(up);
+}
+
+// Al entrar y cada vez que cambia su cuenta (así ve al momento lo que el admin le da o le quita)
+whenRole().then((ari) => {
+  merge(ari.profile?.cofre || {});
+  const { fb, user } = ari;
+  if (!fb?.onSnapshot || !user?.uid) return;
+  try {
+    fb.onSnapshot(fb.doc(fb.db, "usuarios", user.uid), (snap) => snap.exists?.() !== false && merge(snap.data?.()?.cofre || {}), () => {});
+  } catch {}
 });
 
 export const cofre = {
@@ -60,9 +85,10 @@ export const cofre = {
   get: (id) => state.items[id],
   has: (id) => !!state.items[id],
   canjeado: (codigo) => state.codigos[codigo],
+  quitado: (id) => !!state.quitados[id] && !state.items[id],
   // Guarda un tesoro (si ya estaba, no hace nada). Devuelve true si es nuevo.
   add(item) {
-    if (!item?.id || state.items[item.id]) return false;
+    if (!item?.id || state.items[item.id] || state.quitados[item.id]) return false;
     const it = { usado: "", fecha: new Date().toISOString(), ...item };
     state.items[it.id] = it;
     save();

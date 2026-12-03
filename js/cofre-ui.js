@@ -4,7 +4,8 @@
 // Cada código da lo mismo que una ventanita del calendario (cupón, nota y/o foto) y, si quiere, abre una zona secreta en el carrusel.
 
 import { cofre, pendientes } from "./cofre.js";
-import { cartaDe, estaVacia, migrate, piezasDe } from "./premio.js";
+import { itemCodigo, soloDigitos } from "./cofre-items.js";
+import { cartaDe } from "./premio.js";
 
 const LARGO = 6;
 const $ = (s, r = document) => r.querySelector(s);
@@ -24,7 +25,7 @@ const fecha = (iso) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("es-MX", { day: "numeric", month: "short" });
 };
-export const soloDigitos = (v) => String(v ?? "").replace(/\D/g, "");
+export { soloDigitos };
 
 /* ---------- Las piezas (cupón, nota, foto) se dibujan aisladas: el carrusel también usa la clase .card ---------- */
 
@@ -165,8 +166,8 @@ export function abrirCodigo(CONTENT) {
     }
     fallos = 0;
     const code = digits;
-    if (cofre.canjeado(code) && !cofre.isAdmin()) {
-      say("Ese ya lo canjeaste ♥ — está en tu cofre", "ok");
+    if ((cofre.canjeado(code) || cofre.quitado(`codigo-${code}`)) && !cofre.isAdmin()) {
+      say(cofre.has(`codigo-${code}`) ? "Ese ya lo canjeaste ♥ — está en tu cofre" : "Ese código ya se canjeó", "ok");
       digits = "";
       paint();
       return;
@@ -209,22 +210,7 @@ export function abrirCodigo(CONTENT) {
 // Código correcto: se guarda en el cofre y se muestra lo que trae
 function canjear(CONTENT, c, i) {
   const code = soloDigitos(c.codigo);
-  const premio = migrate(c);
-  const z = c.zona || {};
-  const zona = String(z.titulo || "").trim() ? { id: `codigo-${code}`, titulo: z.titulo, texto: z.texto || "", boton: z.boton || "", enlace: z.enlace || "" } : null;
-  // Solo las piezas que tienen algo (si no trae nada, ni zona, sale una notita de respaldo)
-  let llenas = premio.piezas.filter((t) => !estaVacia(t, premio[t])).map((tipo) => ({ tipo, cfg: premio[tipo] }));
-  if (!llenas.length && !zona) llenas = piezasDe(premio, false);
-  const item = {
-    id: `codigo-${code}`,
-    origen: "codigo",
-    codigo: code,
-    titulo: String(c.nombre || "").trim() || "Código secreto",
-    n: i + 1,
-    firma: CONTENT.cofre?.firma || "",
-    premio: llenas.length ? { piezas: llenas.map((p) => p.tipo), ...Object.fromEntries(llenas.map((p) => [p.tipo, p.cfg])) } : null,
-    zona,
-  };
+  const item = itemCodigo(c, i, CONTENT.cofre?.firma || "");
   const nuevo = cofre.add(item);
   cofre.marcarCodigo(code);
   if (nuevo) action("codigo_canjeado");
@@ -295,7 +281,7 @@ function mostrarTesoro(it, { nuevo = false, codigo = "", volver } = {}) {
   if (nuevo) setTimeout(() => destellos(panel.querySelector(".tz-title"), 28), 250);
 }
 
-const ORIGEN = { adviento: "Calendario de adviento", navidad: "Regalos de Navidad", codigo: "Código secreto" };
+const ORIGEN = { adviento: "Calendario de adviento", navidad: "Regalos de Navidad", codigo: "Código secreto", regalo: "Un regalo de Iván" };
 const origenDe = (it) =>
   it.origen === "codigo" && it.codigo ? `Código ${it.codigo}` : it.origen === "adviento" && it.n ? `Calendario · ${it.n} de diciembre` : ORIGEN[it.origen] || "Tesoro";
 

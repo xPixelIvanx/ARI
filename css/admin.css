@@ -83,3 +83,35 @@ body {
 .award__emoji { font-size: 1.7rem; width: 2.2rem; text-align: center; }
 .award span:last-child { display: grid; }
 .award small { color: var(--soft); }
+
+/* Cofre de una cuenta: lo que tiene (con "Quitar") y "Dar algo" */
+.acf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.acf__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.acf__item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.03); }
+.acf__ico { font-size: 20px; flex: none; }
+.acf__main { display: grid; min-width: 0; flex: 1; }
+.acf__main strong { overflow-wrap: anywhere; }
+.acf__main small { color: var(--soft); font-size: 12px; }
+.acf__state { flex: none; padding: 3px 9px; border-radius: 999px; background: rgba(233, 196, 106, 0.16); color: var(--gold); font-size: 11px; font-weight: 700; }
+.acf__state.is-used { background: rgba(255, 255, 255, 0.08); color: var(--soft); }
+.acf__del {
+  flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(207, 106, 138, 0.5); background: transparent; color: #f8d0db;
+  font: 600 13px var(--sans); cursor: pointer;
+}
+.acf__del:hover { background: rgba(207, 106, 138, 0.15); }
+.acf__del:disabled, .adm__btn:disabled { opacity: 0.5; cursor: default; }
+.acf__give { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); justify-items: stretch; }
+.acf__give .adm__btn { justify-self: start; }
+.acf__label { margin: 0; font-weight: 700; }
+.acf__free { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.acf .adm__select { width: 100%; min-width: 0; }
+.acf__free[hidden] { display: none; }
+.acf__input {
+  width: 100%; min-height: 46px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: #1b1626; color: var(--text); font: 500 15px var(--sans); resize: vertical;
+}
+.acf__input:focus, .adm__select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+@media (max-width: 480px) {
+  .acf__item { flex-wrap: wrap; }
+  .acf__main { flex-basis: calc(100% - 40px); }
+  .acf__state { margin-left: 30px; }
+}

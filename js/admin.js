@@ -2,6 +2,11 @@
 // Las reglas de Firestore también lo protegen: solo el admin puede leer los documentos de otras cuentas.
 
 import { ACTION_NAMES, PAGE_NAMES, ago, avatarEl, awards, derived, entries, fmtDate, fmtDuration, hourLabel, sectionName } from "./stats-lib.js";
+import { fetchPublished } from "./content.js";
+import { itemAdviento, itemCodigo, itemNavidad, itemRegalo, soloDigitos, visibles } from "./cofre-items.js";
+import { diaDe } from "./premio.js";
+import ADVIENTO from "./adviento-contenido.js";
+import NAVIDAD from "./navidad-contenido.js";
 
 const app = document.getElementById("app");
 
@@ -153,15 +158,179 @@ function detail(u) {
         ? bars(entries(x.acciones).map(([k, v]) => ({ label: ACTION_NAMES[k] || k, value: v })), { format: (n) => `${n}×` })
         : h("p", "adm__muted", "Todavía no ha tocado nada especial.")
     ),
+    card(`Cofre (${visibles(u.cofre || {}).length})`, cofreCard(u)),
     card("Sus premios (así saldrían en el Wrapped)", append(h("ul", "awards"), awards(u).map((a) => append(h("li", "award"), h("span", "award__emoji", a.emoji), append(h("span"), h("strong", null, a.title), h("small", null, a.detail)))))),
   );
   return view;
 }
 
+/* ---------- Cofre: dar y quitar tesoros a cualquier cuenta (también a la tuya) ---------- */
+
+// Lo que se puede dar, armado igual que en las páginas (js/cofre-items.js): códigos, cupones del calendario y regalos de Navidad.
+let catalogo = null;
+async function cargarCatalogo() {
+  const pub = async (page) => {
+    try {
+      return (await fetchPublished(6000, page)) || {};
+    } catch {
+      return {};
+    }
+  };
+  const [idx, adv, nav] = await Promise.all([pub("index"), pub("adviento"), pub("navidad")]);
+  const grupos = [];
+  const firma = idx.cofre?.firma || "";
+  const cods = (Array.isArray(idx.codigos) ? idx.codigos : [])
+    .map((c, i) => soloDigitos(c?.codigo).length === 6 && itemCodigo(c, i, firma))
+    .filter(Boolean);
+  if (cods.length) grupos.push(["Códigos secretos", cods.map((it) => ({ it, label: `${it.codigo} · ${it.titulo}${it.zona ? " 🔓" : ""}` }))]);
+
+  const A = { ...ADVIENTO, ...adv, ui: { ...ADVIENTO.ui, ...(adv.ui || {}) } };
+  const year = Number(A.anio) || new Date().getFullYear();
+  const dias = Array.from({ length: 24 }, (_, i) => itemAdviento(diaDe(Array.isArray(A.dias) ? A.dias[i] : null, ADVIENTO.dias[i]), i + 1, { year, firma: A.firma, vale: A.ui.vale })).filter(Boolean);
+  if (dias.length) grupos.push(["Calendario de adviento", dias.map((it) => ({ it, label: `Día ${it.n} · ${it.titulo}` }))]);
+
+  const N = { ...NAVIDAD, ...nav, regalos: { ...NAVIDAD.regalos, ...(nav.regalos || {}) } };
+  const lista = Array.isArray(N.regalos.lista) ? N.regalos.lista : [];
+  const regalos = lista.map((g, i) => itemNavidad(g, i, { year: new Date().getFullYear(), firma: N.firma, vale: N.regalos.vale })).filter(Boolean);
+  if (regalos.length) grupos.push(["Regalos de Navidad", regalos.map((it) => ({ it, label: `🎁 ${it.titulo}` }))]);
+  catalogo = { grupos, firma: firma || A.firma || "" };
+  render();
+}
+
+const ORIGEN = { adviento: "Calendario", navidad: "Navidad", codigo: "Código", regalo: "Regalo tuyo" };
+const origen = (it) => (it.origen === "codigo" && it.codigo ? `Código ${it.codigo}` : it.origen === "adviento" && it.n ? `Calendario · día ${it.n}` : ORIGEN[it.origen] || "Tesoro");
+const icono = (it) => (it.zona ? "🔓" : it.premio?.piezas?.includes("cupon") ? "🎟" : it.premio?.piezas?.includes("imagen") ? "📷" : "💌");
+// Fecha que gana siempre a la anterior, aunque el reloj de algún dispositivo vaya adelantado
+const despues = (iso) => new Date(Math.max(Date.now(), (Date.parse(iso || "") || 0) + 1)).toISOString();
+
+async function guardarCofre(u, patch, btn) {
+  const { db, doc, setDoc } = state.fb;
+  if (btn) btn.disabled = true;
+  try {
+    await setDoc(doc(db, "usuarios", u.id), { cofre: patch }, { merge: true });
+    return true;
+  } catch {
+    alert("No se pudo guardar. Revisa que las reglas de Firestore nuevas estén publicadas (firestore.rules).");
+    if (btn) btn.disabled = false;
+    return false;
+  }
+}
+
+// Lo que escribes en "Dar algo" no se pierde si llegan estadísticas nuevas mientras tanto
+const borrador = { sel: "", titulo: "", texto: "" };
+
+function cofreCard(u) {
+  const c = u.cofre || {};
+  const items = visibles(c);
+  const quitados = c.quitados || {};
+  const nombre = (u.nombre || "esta cuenta").split(" ")[0];
+  const box = h("div", "acf");
+
+  // Lo que tiene
+  if (items.length) {
+    const ul = h("ul", "acf__list");
+    items.forEach((it) => {
+      const quitar = h("button", "acf__del", "Quitar");
+      quitar.type = "button";
+      quitar.addEventListener("click", async () => {
+        if (!confirm(`¿Quitarle “${it.titulo}” del cofre a ${nombre}?`)) return;
+        const t = despues(it.dado || it.fecha);
+        await guardarCofre(u, { quitados: { [it.id]: t } }, quitar);
+      });
+      append(
+        ul,
+        append(
+          h("li", "acf__item"),
+          h("span", "acf__ico", icono(it)),
+          append(
+            h("span", "acf__main"),
+            h("strong", null, it.titulo || "Sin título"),
+            h("small", null, [origen(it), it.dado ? "se lo diste tú" : "", it.fecha ? fmtDate(it.fecha) : ""].filter(Boolean).join(" · "))
+          ),
+          h("span", `acf__state${it.usado ? " is-used" : ""}`, it.usado ? "Usado" : "Sin usar"),
+          quitar
+        )
+      );
+    });
+    box.append(ul);
+  } else box.append(h("p", "adm__muted", "Su cofre está vacío."));
+
+  // Dar algo
+  const form = h("form", "acf__give");
+  form.dataset.keep = "";
+  const sel = h("select", "adm__select");
+  sel.append(Object.assign(h("option", null, "✍️ Escribir un cupón nuevo"), { value: "nuevo" }));
+  const porId = new Map();
+  const tiene = new Set(items.map((it) => it.id));
+  (catalogo?.grupos || []).forEach(([titulo, opts]) => {
+    const g = Object.assign(h("optgroup"), { label: titulo });
+    opts.forEach(({ it, label }) => {
+      porId.set(it.id, it);
+      const o = Object.assign(h("option", null, tiene.has(it.id) ? `${label} · ya lo tiene` : quitados[it.id] ? `${label} · se lo quitaste` : label), { value: it.id, disabled: tiene.has(it.id) });
+      g.append(o);
+    });
+    sel.append(g);
+  });
+  sel.value = borrador.sel && porId.has(borrador.sel) && !tiene.has(borrador.sel) ? borrador.sel : "nuevo";
+  const titulo = Object.assign(h("input", "acf__input"), { placeholder: "Vale por… (ej. un helado)", value: borrador.titulo, maxLength: 80 });
+  const texto = Object.assign(h("textarea", "acf__input"), { placeholder: "Detalle (opcional)", value: borrador.texto, rows: 2, maxLength: 240 });
+  const libres = append(h("div", "acf__free"), titulo, texto);
+  const dar = Object.assign(h("button", "adm__btn", "Dar"), { type: "submit" });
+  const sync = () => {
+    borrador.sel = sel.value;
+    borrador.titulo = titulo.value;
+    borrador.texto = texto.value;
+    libres.hidden = sel.value !== "nuevo";
+    dar.disabled = sel.value === "nuevo" && !titulo.value.trim();
+  };
+  [sel, titulo, texto].forEach((n) => n.addEventListener("input", sync));
+  sel.addEventListener("change", sync);
+  sync();
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const base = sel.value === "nuevo" ? itemRegalo({ titulo: titulo.value, texto: texto.value }, catalogo?.firma || "") : porId.get(sel.value);
+    if (!base) return;
+    const t = despues(quitados[base.id]);
+    const item = { ...base, fecha: t, dado: t, usado: "" };
+    const patch = { items: { [item.id]: item } };
+    if (item.codigo) patch.codigos = { [item.codigo]: t };
+    if (await guardarCofre(u, patch, dar)) Object.assign(borrador, { sel: "", titulo: "", texto: "" });
+    document.activeElement?.blur?.();
+    render(); // el snapshot de la cuenta también lo redibuja
+  });
+  append(
+    form,
+    h("p", "acf__label", `Dar algo a ${nombre}`),
+    append(h("label", "adm__field"), h("span", "adm__muted", "Qué le das"), sel),
+    libres,
+    dar,
+    !catalogo && h("p", "adm__muted", "Cargando códigos y cupones de las páginas…")
+  );
+  box.append(form);
+  return box;
+}
+
 /* ---------- Render ---------- */
 
+let pendiente = false;
 export function render(data) {
   if (data) state = { ...state, ...data };
+  // Mientras escribes en un formulario no se redibuja (llegan estadísticas en vivo); se hace al salir de él
+  if (document.activeElement?.closest?.("[data-keep]") && app.contains(document.activeElement)) {
+    if (!pendiente) {
+      pendiente = true;
+      document.activeElement.closest("[data-keep]").addEventListener(
+        "focusout",
+        () =>
+          setTimeout(() => {
+            pendiente = false;
+            render();
+          }, 0),
+        { once: true }
+      );
+    }
+    return;
+  }
   const id = decodeURIComponent(location.hash.slice(1));
   const user = id && state.users.find((u) => u.id === id);
 
@@ -198,6 +367,7 @@ async function boot() {
     if (ready >= 2) render();
   }, () => {});
   addEventListener("hashchange", () => render());
+  cargarCatalogo();
 }
 
 boot();
