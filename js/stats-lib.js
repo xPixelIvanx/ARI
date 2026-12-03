@@ -57,6 +57,8 @@ export const ACTION_NAMES = {
   navidad_arbol: "Encendió el árbol de Navidad",
   navidad_regalo: "Abrió un regalo de Navidad",
   navidad_esfera: "Agitó la esfera de nieve",
+  codigo_canjeado: "Canjeó un código secreto",
+  cofre_usado: "Usó un cupón de su cofre",
 };
 
 export const sectionName = (key) => SECTION_NAMES[key] || key.replace(/_/g, " · ");

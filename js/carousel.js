@@ -1,8 +1,17 @@
 import { applyStatic, loadContent, markRendered } from "./content.js";
+import { montarCofre, slideZona, zonasVisibles } from "./cofre-ui.js";
 
 // Textos y fecha editables por la cuenta admin (modo edición); si no hay nada publicado se usa lo escrito aquí.
 const CONTENT = await loadContent(
-  { propuesta: "2026-10-23T11:00:00", wrapped: "2027-01-01T00:00:00", navidad: "2026-12-24T00:00:00", navidadVisible: "2026-12-01T00:00:00" },
+  {
+    propuesta: "2026-10-23T11:00:00",
+    wrapped: "2027-01-01T00:00:00",
+    navidad: "2026-12-24T00:00:00",
+    navidadVisible: "2026-12-01T00:00:00",
+    // Códigos secretos de 6 números (modo edición > Ajustes > Códigos secretos): cada uno da cupón, nota y/o foto y puede abrir una zona secreta
+    codigos: [],
+    cofre: { firma: "Iván" },
+  },
   "index"
 );
 applyStatic(CONTENT);
@@ -30,6 +39,10 @@ if (!isAdminHint && Date.now() < WRAPPED_VISIBLE_FROM) document.querySelector(".
 const NAVIDAD = new Date(CONTENT.navidad);
 const NAVIDAD_VISIBLE_FROM = new Date(CONTENT.navidadVisible).getTime() || 0;
 if (!isAdminHint && Date.now() < NAVIDAD_VISIBLE_FROM) document.querySelector(".card--xmas")?.closest(".slide")?.remove();
+
+// Zonas secretas: una tarjeta más por cada código que las abre (el admin las ve todas, con candado si ella aún no las abre)
+zonasVisibles(CONTENT, isAdminHint).forEach((z) => ring.append(slideZona(z)));
+montarCofre(CONTENT);
 
 // ---------- Anillo: los folletos + sus clones ----------
 const originals = [...ring.children];
@@ -140,20 +153,21 @@ addEventListener("keydown", (e) => {
 });
 
 // ---------- Girar arrastrando (con inercia) ----------
-const DRAG_START = 6;
+const DRAG_START = 6; // px antes de que cuente como arrastre (con el dedo, un poco más: un toque siempre tiembla)
+const TOUCH_START = 12;
 const RAD = 180 / Math.PI;
 let drag = null;
 let suppressClick = false;
 
 scene.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
-  drag = { x: e.clientX, startPos: pos, moved: false, samples: [{ t: performance.now(), x: e.clientX }] };
+  drag = { x: e.clientX, startPos: pos, moved: false, min: e.pointerType === "mouse" ? DRAG_START : TOUCH_START, samples: [{ t: performance.now(), x: e.clientX }] };
 });
 
 addEventListener("pointermove", (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.x;
-  if (!drag.moved && Math.abs(dx) > DRAG_START) drag.moved = true;
+  if (!drag.moved && Math.abs(dx) > drag.min) drag.moved = true;
   if (!drag.moved) return;
 
   // En un cilindro, un desplazamiento dx equivale a dx / radio radianes.
@@ -260,4 +274,12 @@ document.fonts?.ready.then(measure);
 measure();
 updateActive();
 ready = true;
+
+// Recién abrió una zona secreta: el carrusel gira hasta ella
+try {
+  const id = sessionStorage.getItem("ari-ir-zona");
+  sessionStorage.removeItem("ari-ir-zona");
+  const i = id ? slots.findIndex((s) => s.dataset.zona === id) : -1;
+  if (i >= 0) setTimeout(() => go(i - mod(Math.round(target))), 500);
+} catch {}
 markRendered("index");

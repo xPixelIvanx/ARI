@@ -527,3 +527,10 @@ html.ed-dragging-now body { touch-action: none; }
 @media (prefers-reduced-motion: reduce) {
   .ed-ui *, .ed-bar, .ed-panel, .ed-tools, .ed-menu, .ed-dropped { animation: none !important; transition: none !important; }
 }
+
+/* Listas con resumen (por ejemplo, los códigos secretos del carrusel) */
+.ed-sum { display: flex; align-items: center; gap: 10px; }
+.ed-sum__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ed-sum__text b { font: 700 18px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.12em; }
+.ed-sum__text small { color: var(--ed-mute, #7a6a70); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pe-code { width: 9.5ch; font: 700 20px/1 ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: 0.18em; text-align: center; }

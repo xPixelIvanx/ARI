@@ -1,5 +1,6 @@
 import DEFAULTS from "./navidad-contenido.js";
 import { applyStatic, editMode, loadContent, markRendered, resolveMedia } from "./content.js";
+import { avisoCofre, cofre } from "./cofre.js";
 import { createMusic } from "./navidad-musica.js";
 import { createSnow } from "./nieve.js";
 
@@ -352,6 +353,9 @@ LIST.forEach((g, i) => {
     if (li.classList.contains("is-open") || li.classList.contains("is-opening")) return;
     music.gift();
     action("navidad_regalo");
+    // El vale se guarda en su cofre (carrusel > Cofre) para usarlo cuando quiera
+    if (!EDITING && String(g.titulo || "").trim() && cofre.add({ id: `navidad-${new Date().getFullYear()}-${i}`, origen: "navidad", titulo: g.titulo, n: i + 1, firma: C.firma, vale: C.regalos.vale, premio: { piezas: ["cupon"], cupon: { titulo: g.titulo, texto: g.texto || "", colores: { fondo: "#e3f0e2", tinta: "#1f4d33", acento: "#b5283a" }, icono: "🎁" } } }))
+      setTimeout(() => avisoCofre(), 1400);
     li.classList.add("is-opening");
     setTimeout(
       () => {

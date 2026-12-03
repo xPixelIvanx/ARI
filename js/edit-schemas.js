@@ -262,7 +262,26 @@ export default {
   },
 
   index: {
-    lists: {},
+    lists: {
+      // Códigos secretos: cada uno se edita en su propio panel (premio como una ventanita del calendario + código + zona secreta)
+      codigos: {
+        label: "código",
+        wide: true,
+        fields: [{ type: "premio", modo: "codigo" }],
+        summary: (c) => {
+          const code = String(c?.codigo || "").replace(/\D/g, "");
+          const what = [c?.nombre, c?.zona?.titulo && `🔓 ${c.zona.titulo}`, c?.pista && `📍 ${c.pista}`].filter(Boolean).join(" · ");
+          return [code.length === 6 ? code : `${code || "——"} (incompleto)`, what || "Sin título todavía"];
+        },
+        make: (arr) => {
+          const used = new Set(arr.map((c) => String(c?.codigo || "")));
+          let codigo;
+          do codigo = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+          while (used.has(codigo));
+          return { codigo, nombre: "", pista: "", piezas: ["cupon"], cupon: { titulo: "" }, zona: { titulo: "", texto: "", boton: "Entrar", enlace: "" } };
+        },
+      },
+    },
     settings: [
       { title: "Cuenta regresiva", fields: [{ path: "propuesta", label: "Fecha y hora de la propuesta", type: "datetime" }] },
       {
@@ -273,6 +292,17 @@ export default {
         ],
       },
       { title: "Wrapped", fields: [{ path: "wrapped", label: "Cuándo se abre el Wrapped", type: "datetime" }] },
+      {
+        title: "Códigos secretos y cofre",
+        fields: [
+          {
+            path: "codigos",
+            type: "list",
+            label: "Códigos de 6 números. Escóndelos en cualquier texto de las páginas; ella los canjea con el botón “Código” del carrusel y lo que dan se guarda en su cofre.",
+          },
+          { path: "cofre.firma", label: "Tu nombre (firma de los cupones de los códigos)" },
+        ],
+      },
     ],
   },
 };

@@ -145,6 +145,9 @@ body::after {
   -webkit-backface-visibility: hidden;
   will-change: transform, opacity, filter;
 }
+/* Solo la tarjeta del frente recibe clics: las de atrás (inert) no deben "tapar" su botón (en algunos navegadores el 3D las pone encima). */
+.slide[inert] { pointer-events: none; }
+.slide .btn { cursor: pointer; }
 
 /* ---------- Tarjetas ---------- */
 .card {

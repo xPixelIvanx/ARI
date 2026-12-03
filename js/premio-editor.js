@@ -54,18 +54,21 @@ export function premioEditor(api, base, field = {}) {
   const { h } = api;
   ensureCss();
 
-  const parent = base.split(".").slice(0, -1).join("."); // "dias"
+  const parent = base.split(".").slice(0, -1).join("."); // "dias" o "codigos"
   const index = Number(base.split(".").pop());
   const fallback = field.defaults?.[index] || {};
-  const total = field.defaults?.length || 24;
+  // modo "codigo": el premio de un código secreto del carrusel (en vez de "Día" lleva la pestaña del código y su zona secreta)
+  const esCodigo = field.modo === "codigo";
+  const total = esCodigo ? (api.get(parent) || []).length : field.defaults?.length || 24;
+  const unidad = esCodigo ? ["código", "códigos"] : ["día", "días"];
 
-  // El día se completa (formato nuevo, todas las piezas con su diseño) sin marcar el borrador como cambiado.
-  api.put(base, diaDe(api.get(base), fallback));
+  // El día se completa (formato nuevo, todas las piezas con su diseño) sin marcar el borrador como cambiado; lo demás (código, zona…) se conserva.
+  api.put(base, { ...(api.get(base) || {}), ...diaDe(api.get(base), fallback) });
 
   const day = () => api.get(base);
   const path = (tipo, key) => `${base}.${tipo}.${key}`;
   const val = (p) => api.get(p);
-  const ctx = () => ({ n: index + 1, UI: api.get("ui") || {}, firma: api.get("firma") || "", editing: true });
+  const ctx = () => ({ n: index + 1, UI: api.get("ui") || {}, firma: api.get("firma") || api.get("cofre.firma") || "", editing: true });
 
   let tab = day().piezas[0]; // "cupon" | "nota" | "imagen" | "dia"
   const opened = new Set(["texto", "foto", "dia"]); // secciones abiertas (se conservan al cambiar de pestaña)
@@ -348,7 +351,7 @@ export function premioEditor(api, base, field = {}) {
 
   // Copia el diseño de esta pieza a la misma pieza de los demás días (los textos y las fotos no cambian)
   function applyAll(tipo) {
-    if (!confirm(`¿Usar este diseño de ${NOMBRES[tipo].toLowerCase()} en los otros ${total - 1} días? Los textos y las fotos no cambian.`)) return;
+    if (!confirm(`¿Usar este diseño de ${NOMBRES[tipo].toLowerCase()} en los otros ${total - 1} ${unidad[1]}? Los textos y las fotos no cambian.`)) return;
     api.checkpoint();
     const dias = api.get(parent);
     const mine = day()[tipo];
@@ -361,7 +364,7 @@ export function premioEditor(api, base, field = {}) {
       dias[j] = full;
     }
     write(parent, dias);
-    say(`Listo: el diseño se copió a los otros ${total - 1} días.`);
+    say(`Listo: el diseño se copió a los otros ${total - 1} ${unidad[1]}.`);
   }
 
   const actions = (tipo) =>
@@ -369,7 +372,7 @@ export function premioEditor(api, base, field = {}) {
       "div",
       { class: "pe-actions" },
       h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", onclick: () => resetDesign(tipo) }, "↺ Volver al diseño original"),
-      h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", onclick: () => applyAll(tipo) }, `⧉ Usar este diseño en los otros ${total - 1} días`)
+      total > 1 && h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", onclick: () => applyAll(tipo) }, `⧉ Usar este diseño en los otros ${total - 1} ${unidad[1]}`)
     );
 
   /* ---------- Una pestaña por pieza ---------- */
@@ -460,14 +463,72 @@ export function premioEditor(api, base, field = {}) {
     ];
   }
 
+  // El código secreto: sus 6 números, cómo se llama, dónde lo escondiste y la zona secreta que abre (opcional)
+  const soloDigitos = (v) => String(v ?? "").replace(/\D/g, "");
+  function codigoInfo(v) {
+    const c = soloDigitos(v);
+    if (c.length !== 6) return { ok: false, text: `Le faltan números: lleva ${c.length} de 6.` };
+    const otros = (api.get(parent) || []).filter((x, j) => j !== index && soloDigitos(x?.codigo) === c);
+    if (otros.length) return { ok: false, text: "Ese código ya lo usa otro. Cambia algún número." };
+    return { ok: true, text: "✓ Listo para esconderlo." };
+  }
+  const azar = () => {
+    const usados = new Set((api.get(parent) || []).map((x) => soloDigitos(x?.codigo)));
+    let c;
+    do c = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+    while (usados.has(c));
+    return c;
+  };
+  function codeField() {
+    const p = `${base}.codigo`;
+    const input = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "6", class: "pe-code", "aria-label": "Código de 6 números" });
+    const info = h("span", { class: "ed-help" });
+    const show = () => {
+      const r = codigoInfo(input.value);
+      info.textContent = r.text;
+      info.style.color = r.ok ? "" : "#b3261e";
+      drawTabs();
+    };
+    input.value = soloDigitos(val(p));
+    input.addEventListener("focus", api.checkpoint);
+    input.addEventListener("input", () => {
+      input.value = soloDigitos(input.value).slice(0, 6);
+      write(p, input.value);
+      show();
+    });
+    const dice = h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", onclick: () => (api.checkpoint(), (input.value = azar()), write(p, input.value), show()) }, "🎲 Otro al azar");
+    queueMicrotask(show);
+    return h("div", { class: "ed-field" }, label("Código (6 números)"), h("div", { class: "ed-seg" }, input, dice), info);
+  }
+  function paneCodigo() {
+    return [
+      sec(
+        "dia",
+        "El código",
+        codeField(),
+        textAt(`${base}.nombre`, "Título cuando lo encuentra", { placeholder: "¡Un tesoro escondido!", help: "Sale arriba de su premio y en su cofre." }),
+        textAt(`${base}.pista`, "Dónde lo escondiste (solo lo ves tú)", { placeholder: "En la nota del día 7", help: "Escribe los 6 números en cualquier texto de las páginas: una nota, un cupón, un pie de foto…" })
+      ),
+      sec(
+        "zona",
+        "Zona secreta (opcional)",
+        h("p", { class: "ed-help" }, "Si le pones título, al canjear el código aparece una tarjeta secreta nueva en el carrusel."),
+        textAt(`${base}.zona.titulo`, "Título de la tarjeta", { placeholder: "Nuestro lugar" }),
+        textAt(`${base}.zona.texto`, "Texto", { rows: 2, placeholder: "Algo que solo tú y yo sabemos." }),
+        textAt(`${base}.zona.boton`, "Botón", { placeholder: "Entrar" }),
+        textAt(`${base}.zona.enlace`, "A dónde lleva el botón (opcional)", { placeholder: "regalo.html o un link completo" })
+      ),
+    ];
+  }
+
   /* ---------- Armado ---------- */
 
   const nav = h(
     "div",
     { class: "pe-nav" },
-    h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", "aria-label": "Día anterior", disabled: index <= 0, onclick: () => api.open(parent, index - 1) }, "‹ Anterior"),
-    h("span", { class: "pe-nav__date" }, `${index + 1} de diciembre`),
-    h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", "aria-label": "Día siguiente", disabled: index >= total - 1, onclick: () => api.open(parent, index + 1) }, "Siguiente ›")
+    h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", "aria-label": `${unidad[0]} anterior`, disabled: index <= 0, onclick: () => api.open(parent, index - 1) }, "‹ Anterior"),
+    h("span", { class: "pe-nav__date" }, esCodigo ? `Código ${index + 1} de ${total}` : `${index + 1} de diciembre`),
+    h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", "aria-label": `${unidad[0]} siguiente`, disabled: index >= total - 1, onclick: () => api.open(parent, index + 1) }, "Siguiente ›")
   );
 
   // Qué piezas salen de la ventana y en qué orden
@@ -483,7 +544,7 @@ export function premioEditor(api, base, field = {}) {
   function togglePiece(tipo) {
     const cur = day().piezas;
     if (!cur.includes(tipo)) return setPieces([...cur, tipo], tipo);
-    if (cur.length === 1) return say("Cada ventana necesita al menos una cosa adentro.");
+    if (cur.length === 1) return say(esCodigo ? "Cada código necesita al menos una cosa (puede quedar vacía si solo abre una zona secreta)." : "Cada ventana necesita al menos una cosa adentro.");
     setPieces(cur.filter((t) => t !== tipo));
   }
   function move(tipo, delta) {
@@ -498,7 +559,7 @@ export function premioEditor(api, base, field = {}) {
     const cur = day().piezas;
     piecesBox.replaceChildren(
       ...[
-        label("¿Qué sale de esta ventana?"),
+        label(esCodigo ? "¿Qué le da este código?" : "¿Qué sale de esta ventana?"),
         h(
           "div",
           { class: "pe-pieces" },
@@ -558,7 +619,7 @@ export function premioEditor(api, base, field = {}) {
   }
 
   function drawTabs() {
-    const items = [...day().piezas.map((t) => [t, NOMBRES[t], estaVacia(t, day()[t])]), ["dia", "Día", false]];
+    const items = [...day().piezas.map((t) => [t, NOMBRES[t], estaVacia(t, day()[t])]), ["dia", esCodigo ? "Código" : "Día", esCodigo && !codigoInfo(day().codigo).ok]];
     if (!items.some(([t]) => t === tab)) tab = items[0][0];
     tabs.replaceChildren(
       ...items.map(([t, name, empty]) =>
@@ -576,16 +637,16 @@ export function premioEditor(api, base, field = {}) {
               drawStage();
             },
           },
-          t === "dia" ? "♫ " : `${ICONO[t]} `,
+          t === "dia" ? (esCodigo ? "🔑 " : "♫ ") : `${ICONO[t]} `,
           name,
-          empty && h("i", { class: "pe-tab__dot", title: "Está vacía: ella no la verá" })
+          empty && h("i", { class: "pe-tab__dot", title: t === "dia" ? "Falta el código" : "Está vacía: ella no la verá" })
         )
       )
     );
   }
 
   function drawPane() {
-    pane.replaceChildren(...(tab === "cupon" ? paneCupon() : tab === "nota" ? paneNota() : tab === "imagen" ? paneImagen() : paneDia()));
+    pane.replaceChildren(...(tab === "cupon" ? paneCupon() : tab === "nota" ? paneNota() : tab === "imagen" ? paneImagen() : esCodigo ? paneCodigo() : paneDia()));
   }
 
   drawPieces();

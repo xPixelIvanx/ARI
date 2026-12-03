@@ -87,6 +87,16 @@ npx serve .
 - **Todo el texto y las fotos de esa página** están en `js/proximo-contenido.js`. Si una foto queda vacía (`""`) se ve un recuadro de muestra; para usar una foto, súbela a `assets/fotos/` y pon la ruta.
 - **Música:** si subes `assets/proximo.mp3` se usa ese archivo; si no, suena una melodía suave generada por el navegador.
 
+## Cofre y códigos secretos (carrusel)
+
+- **Arriba a la izquierda del carrusel** hay dos botones: **Cofre** (con un numerito de cupones sin usar) y **Código**.
+- **Código:** un teclado con los números del 0 al 9 para escribir **códigos de 6 números** (también con el teclado de la compu). Si el código no existe, tiembla; después de 5 intentos fallidos espera 15 s. Si es correcto, sale lo que trae con destellos y se guarda en su cofre. Un código solo se canjea una vez (el admin puede repetirlos para probar).
+- **Qué da un código:** lo mismo que una ventanita del calendario (**cupón, nota y/o foto**, con todo el diseño) y, si quieres, **abre una zona secreta**: una tarjeta nueva en el carrusel (morada, con candado) con su título, texto y un botón a la página o link que elijas. Al canjearlo, el carrusel gira hasta ella.
+- **Cofre:** pestañas **Cupones** y **Tesoros**. Ahí llegan solos los cupones del **calendario de adviento** (al abrir cada ventanita; los de días ya abiertos también), los vales de los **regalos de Navidad** y lo de los códigos. Cada cupón se puede **usar** (queda sellado "Usado" con la fecha). Se guarda en su dispositivo y en su cuenta (`usuarios/{uid}.cofre`), así no se pierde. Las estadísticas registran `codigo_canjeado` y `cofre_usado`.
+- **Crear códigos** (modo edición del carrusel > Ajustes > **Códigos secretos y cofre**): **+ Agregar código** inventa uno al azar y abre su panel: qué le da (el mismo editor de cupones del calendario), y en la pestaña **🔑 Código**: los 6 números (avisa si faltan o si se repite; 🎲 da otro), el título que ve al encontrarlo, **dónde lo escondiste** (nota solo para ti) y la zona secreta opcional. Para esconderlo, escribe los 6 números en cualquier texto de las páginas (una nota del calendario, un pie de foto, la letra chica de un cupón…).
+- **Código:** `js/cofre.js` (el cofre y su sincronización; lo usan el carrusel, el calendario y Navidad) y `js/cofre-ui.js` + `css/cofre.css` (botones, teclado, cofre y zonas secretas). Las piezas se dibujan en un shadow DOM para que sus estilos no choquen con los del carrusel.
+- **Botones del carrusel:** solo la tarjeta del frente recibe clics (las de atrás tienen `pointer-events: none`); antes una tarjeta de atrás podía "tapar" el botón **Abrir el calendario** y el clic se iba al carrusel. Con el dedo, un toque tiene más margen antes de contar como arrastre. En el modo edición los textos de los botones se editan al tocarlos, así que para entrar a una página conviene salir del modo edición.
+
 ## Navidad (`navidad.html`)
 
 - **En el carrusel** es la 3.ª tarjeta (verde pino, con nieve y esferas colgando). Se ve desde `navidadVisible` con una cuenta regresiva a `navidad` (por defecto, del 1 al 24 de diciembre de 2026 a medianoche) y su botón abre el **calendario de adviento**. Las dos fechas están en el modo edición > Ajustes del carrusel. El admin la ve siempre.

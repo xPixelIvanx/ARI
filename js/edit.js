@@ -1029,10 +1029,34 @@ function listEditor(path, labelText) {
               structural();
             })
         );
-        const inner = def.fields ? fieldsFor(def.fields, `${path}.${i}`) : fieldEl({ path: `${path}.${i}`, type: "textarea", rows: def.rows || 2 });
+        // "summary": en vez de todos los campos, un resumen y un botón que abre el panel completo del elemento
+        const inner = def.summary
+          ? h(
+              "div",
+              { class: "ed-sum" },
+              h("div", { class: "ed-sum__text" }, ...def.summary(item, i, arr).map((t, k) => h(k ? "small" : "b", {}, t))),
+              h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", onclick: () => openItem(path, i) }, "✎ Editar")
+            )
+          : def.fields
+            ? fieldsFor(def.fields, `${path}.${i}`)
+            : fieldEl({ path: `${path}.${i}`, type: "textarea", rows: def.rows || 2 });
         return h("div", { class: "ed-item" }, head, inner);
       }),
-      def.new != null && !def.fixed && h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm", onclick: () => (arr.push(structuredClone(def.new)), structural()) }, `+ Agregar ${def.label || "elemento"}`)
+      (def.new != null || def.make) &&
+        !def.fixed &&
+        h(
+          "button",
+          {
+            type: "button",
+            class: "ed-btn ed-btn--ghost ed-btn--sm",
+            onclick: () => {
+              arr.push(def.make ? def.make(arr) : structuredClone(def.new));
+              structural();
+              if (def.summary) openItem(path, arr.length - 1); // lo nuevo se abre para llenarlo
+            },
+          },
+          `+ Agregar ${def.label || "elemento"}`
+        )
     );
   }
   draw();

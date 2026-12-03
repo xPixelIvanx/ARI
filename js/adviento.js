@@ -4,7 +4,8 @@ import { createMusic } from "./navidad-musica.js";
 import { createSnow } from "./nieve.js";
 import { createCamera } from "./adviento-camara.js";
 import { reduceMotion, sparkleAt, tilt, typewriter } from "./adviento-fx.js";
-import { NOMBRES, cartaDe, diaDe, miniDe, piezasDe } from "./premio.js";
+import { NOMBRES, cartaDe, diaDe, estaVacia, miniDe, piezasDe } from "./premio.js";
+import { avisoCofre, cofre } from "./cofre.js";
 
 /* ---------- Utilidades ---------- */
 
@@ -177,13 +178,24 @@ whenRole().then((ari) => {
     if (!opened.has(Number(n))) (opened.add(Number(n)), (changed = true));
   });
   if (changed) (saveLocal(), paintWindows());
+  opened.forEach((n) => guardarCupon(n, true));
 });
+
+// El cupón de cada ventanita que abre se guarda en su cofre (lo ve en el carrusel, botón "Cofre"); los de días ya abiertos, sin avisar.
+function guardarCupon(n, silencio = false) {
+  const d = C.dias[n - 1];
+  if (EDITING || !d || !d.piezas.includes("cupon") || estaVacia("cupon", d.cupon)) return;
+  const nuevo = cofre.add({ id: `adviento-${YEAR}-${n}`, origen: "adviento", titulo: d.cupon.titulo, n, firma: C.firma, vale: UI.vale, premio: { piezas: ["cupon"], cupon: d.cupon } });
+  if (nuevo && !silencio) setTimeout(() => avisoCofre(), 2600);
+}
+opened.forEach((n) => guardarCupon(n, true));
 
 function markOpened(n) {
   if (EDITING || opened.has(n)) return;
   opened.add(n);
   justOpened.add(n);
   saveLocal();
+  guardarCupon(n);
   action("adviento_dia");
   whenRole()
     .then(({ fb, user }) => fb.setDoc(fb.doc(fb.db, "usuarios", user.uid), { adviento: { [YEAR]: { [n]: fb.serverTimestamp() } } }, { merge: true }))
