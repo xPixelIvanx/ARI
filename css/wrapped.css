@@ -104,6 +104,20 @@ body {
 .wrp__screen { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; background: hsl(var(--hue) 45% 9%); }
 .story.is-paused .story__bars i { transition: none; }
 
+/* Celular acostado: todo se mide por el alto para que cada historia quepa sin bajar */
+@media (max-height: 520px) and (orientation: landscape) {
+  .story__stage { padding-top: 52px; padding-bottom: max(34px, env(safe-area-inset-bottom)); }
+  .slide { width: min(100%, 620px); gap: 8px; }
+  .wrp__title { font-size: clamp(1.8rem, 12vh, 3rem); }
+  .wrp__big { font-size: clamp(3rem, 26vh, 6rem); }
+  .wrp__text { font-size: 1rem; line-height: 1.4; }
+  .wrp__emoji { font-size: clamp(2.6rem, 16vh, 4.5rem); }
+  .wrp__rank { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .wrp__rank li { padding: 7px 12px; }
+  .wrp__facts { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .story__hint { bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .slide, .slide > *, .wrp__emoji--trophy, .story__hint { animation: none !important; }
 }

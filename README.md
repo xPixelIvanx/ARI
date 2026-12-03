@@ -138,6 +138,9 @@ Las páginas (`index.html`, `regalo.html`, `proximo.html`, `navidad.html`) se ad
 - **Nada se corta:** las intros hacen scroll si la pantalla es muy baja (celular acostado o con zoom), el visor de fotos tiene su propio scroll, y el carrusel agranda sus tarjetas si el contenido lo necesita.
 - **Áreas táctiles:** botones y enlaces miden al menos 44 px.
 - **Muescas y barras:** los márgenes respetan `env(safe-area-inset-*)`.
+- **iPhone y iPad (todas las páginas, también `adviento`, `wrapped` y `admin`):** en `css/auth.css` (lo cargan todas) — los campos de texto usan 16 px en iOS para que Safari no haga zoom al tocarlos, los botones no muestran el recuadro gris ni esperan el "doble toque", mantener presionado no abre la lupa, y al girar el teléfono las letras no se agrandan solas. Los efectos de `:hover` solo se activan con mouse (`@media (hover: hover)`), así en el iPhone no se quedan "pegados" después de tocar. Los desenfoques llevan también `-webkit-backdrop-filter`.
+- **Celular acostado** (`max-height: 520px`): el carrusel compacta sus tarjetas, el buzón del calendario se achica para que el "psst…" no se corte, el día del calendario pone la fecha a la izquierda y la ventana a la derecha, el teclado de códigos pone las teclas junto a los cuadritos, el Wrapped mide sus números por el alto, los regalos de Navidad salen 4 en fila y los discos de canciones se miden por el alto.
+- **Cómo se revisó:** con Playwright (Chromium) emulando iPhone SE, iPhone 15, iPhone 15 Pro Max, iPhone acostado, iPad mini e iPad Pro acostado: ninguna página se desborda hacia los lados y las ventanas encima (cofre, teclado, día del calendario, premio, panel de edición) caben en la pantalla. No reemplaza probar en un iPhone de verdad (Safari usa otro motor).
 
 ## Cuentas, perfil y estadísticas
 

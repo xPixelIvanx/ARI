@@ -97,7 +97,9 @@ body.is-locked .progress { opacity: 0; }
   transition: transform 0.3s var(--ease), background 0.3s;
 }
 .back__label { display: none; }
-.back:hover { transform: translateX(-2px); background: rgba(233, 196, 106, 0.12); }
+@media (hover: hover) {
+  .back:hover { transform: translateX(-2px); background: rgba(233, 196, 106, 0.12); }
+}
 .back:focus-visible,
 button:focus-visible,
 a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
@@ -356,7 +358,9 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   animation: rise 1.2s var(--ease) both;
   transition: transform 0.3s var(--ease);
 }
-.enter:hover { transform: translateY(-2px); }
+@media (hover: hover) {
+  .enter:hover { transform: translateY(-2px); }
+}
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
@@ -538,8 +542,12 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(14px, 4vw, 24px);
 }
-@media (min-width: 760px) {
+/* iPad, compu y celular acostado: los 4 en una fila (acostado, de 2 en 2 cada regalo llenaba la pantalla) */
+@media (min-width: 760px), (orientation: landscape) and (min-width: 560px) {
   .gifts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-height: 520px) {
+  .gift { min-height: clamp(150px, 46dvh, 220px); }
 }
 
 .gift {
@@ -603,8 +611,10 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 }
 .gift__bow::before { left: 2%; transform: rotate(-24deg); }
 .gift__bow::after { right: 2%; transform: rotate(24deg); }
-.gift__box:hover .gift__lid,
-.gift__box:hover .gift__bow { transform: translateY(-4px); }
+@media (hover: hover) {
+  .gift__box:hover .gift__lid,
+  .gift__box:hover .gift__bow { transform: translateY(-4px); }
+}
 
 .gift.is-opening .gift__box { animation: gift-shake 0.6s ease-in-out; }
 @keyframes gift-shake {
@@ -730,6 +740,7 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   position: relative;
   z-index: 1;
   width: min(300px, 76vw);
+  width: min(300px, 76vw, 64dvh); /* acostado: que la esfera quepa entera en la pantalla */
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -914,6 +925,12 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   .tree { grid-column: 1; grid-row: 1 / span 2; height: 100%; min-height: 220px; max-height: none; }
   .intro__top { grid-column: 2; grid-row: 1; }
   .intro__bottom { grid-column: 2; grid-row: 2; min-height: 70px; }
+  /* Los textos se miden por el alto (no por el ancho), así caben sin que se corte el árbol */
+  .intro__top { min-height: 0; }
+  .intro__line { font-size: clamp(22px, 8.5dvh, 36px); }
+  .intro__end-title { font-size: clamp(28px, 11dvh, 46px); }
+  .intro__end-text, .reason__text { font-size: clamp(15px, 4.6dvh, 19px); }
+  .reason__title { font-size: clamp(26px, 10dvh, 44px); }
 }
 
 @media (min-width: 900px) and (min-height: 700px) {

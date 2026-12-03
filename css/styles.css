@@ -272,7 +272,9 @@ button {
   animation: rise 2s var(--ease) 1.3s forwards;
   transition: background 0.4s var(--ease), border-color 0.4s var(--ease), transform 0.4s var(--ease);
 }
-.gate__btn:hover { background: #fff; border-color: var(--rose-400); }
+@media (hover: hover) {
+  .gate__btn:hover { background: #fff; border-color: var(--rose-400); }
+}
 
 .gate__dot {
   position: relative;
@@ -653,7 +655,9 @@ body.is-open .char__inner { transform: none; }
   transition: transform 0.5s var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
-.envelope:hover { transform: translateY(-4px); }
+@media (hover: hover) {
+  .envelope:hover { transform: translateY(-4px); }
+}
 
 .envelope__back {
   position: absolute;
@@ -975,7 +979,9 @@ body.is-open .char__inner { transform: none; }
   box-shadow: var(--shadow-sm);
   transition: transform 0.3s var(--ease);
 }
-.lightbox__btn:hover { transform: scale(1.06); }
+@media (hover: hover) {
+  .lightbox__btn:hover { transform: scale(1.06); }
+}
 .lightbox__btn svg {
   width: 18px;
   height: 18px;
@@ -1006,11 +1012,15 @@ body.is-open .char__inner { transform: none; }
 /* ---------- Songs ---------- */
 
 .songs {
-  --s: min(58vw, 250px);
+  --s: min(50vw, 250px); /* el disco sale a la derecha: con 58vw se salía de la pantalla en el celular */
   display: grid;
   gap: clamp(72px, 12vw, 120px);
   max-width: 920px;
   margin: 0 auto;
+}
+/* Celular acostado: discos medidos por el alto, para ver uno entero sin bajar */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root .songs { --s: min(50vw, 250px, 44dvh); gap: 48px; } /* :root = gana también a la regla de 760px de abajo */
 }
 
 .song__deck {
@@ -1337,7 +1347,9 @@ body.is-open .char__inner { transform: none; }
   box-shadow: 0 16px 30px -12px rgba(155, 69, 99, 0.6);
   transition: transform 0.3s var(--ease), background 0.3s;
 }
-.final__btn:hover { background: var(--rose-700); transform: translateY(-2px); }
+@media (hover: hover) {
+  .final__btn:hover { background: var(--rose-700); transform: translateY(-2px); }
+}
 .final__btn:active { transform: scale(0.97); }
 
 .final__line {
@@ -1377,7 +1389,9 @@ body.is-open .char__inner { transform: none; }
   color: var(--pink-300);
   transition: color 0.3s, transform 0.6s var(--ease);
 }
-.secret:hover { color: var(--rose-500); transform: rotate(90deg); }
+@media (hover: hover) {
+  .secret:hover { color: var(--rose-500); transform: rotate(90deg); }
+}
 
 /* ---------- Music ---------- */
 
@@ -1494,7 +1508,9 @@ body.is-open .music {
   transition: transform 0.3s var(--ease), background 0.3s;
 }
 
-.back:hover { transform: translateX(-2px); background: #fff; }
+@media (hover: hover) {
+  .back:hover { transform: translateX(-2px); background: #fff; }
+}
 .back:focus-visible { outline: 2px solid var(--rose-500); outline-offset: 3px; }
 
 /* En celular: solo la flecha, para no tapar el texto de arriba */

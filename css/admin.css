@@ -49,7 +49,9 @@ body {
   display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--card);
   color: inherit; text-decoration: none; transition: border-color 0.15s, transform 0.15s;
 }
-.urow:hover { border-color: var(--rose); }
+@media (hover: hover) {
+  .urow:hover { border-color: var(--rose); }
+}
 .urow:active { transform: scale(0.99); }
 .urow__main { display: grid; min-width: 0; flex: 1; }
 .urow__main strong, .urow__main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -98,7 +100,9 @@ body {
   flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(207, 106, 138, 0.5); background: transparent; color: #f8d0db;
   font: 600 13px var(--sans); cursor: pointer;
 }
-.acf__del:hover { background: rgba(207, 106, 138, 0.15); }
+@media (hover: hover) {
+  .acf__del:hover { background: rgba(207, 106, 138, 0.15); }
+}
 .acf__del:disabled, .adm__btn:disabled { opacity: 0.5; cursor: default; }
 .acf__give { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); justify-items: stretch; }
 .acf__give .adm__btn { justify-self: start; }

@@ -152,6 +152,14 @@ body[data-sky="noche"] .intro__snow { filter: brightness(0.78) saturate(0.8) hue
   translate: calc(var(--px, 0) * -22px) calc(var(--py, 0) * -7px);
   transition: transform 1.1s var(--ease), opacity 0.8s ease;
 }
+/* Celular acostado: el buzón más chico para que el "psst…" no se salga por arriba */
+@media (max-height: 520px) {
+  .intro__set { --mbw: clamp(64px, 24vh, 104px); bottom: 22vh; }
+  .bubble { font-size: 14px; }
+  .mail, .intro { --w: min(80vw, 400px, 58vh); }
+  .mail { top: 50%; }
+  .cta { top: calc(50% + var(--w) * 0.46); }
+}
 .intro__set img { transition: filter 1.4s ease; }
 body[data-sky="noche"] .intro__set img { filter: brightness(0.78) saturate(0.85); }
 .buzon {
@@ -166,7 +174,9 @@ body[data-sky="noche"] .intro__set img { filter: brightness(0.78) saturate(0.85)
   font: 600 calc(var(--mbw) * 0.07) / 1 var(--serif); letter-spacing: 0.04em; color: #8a6a3a; transform: skewY(-2deg);
 }
 .buzon:focus-visible { outline: 2px dashed var(--red); outline-offset: 6px; border-radius: 12px; }
-.intro[data-step="buzon"] .buzon:hover { animation: wiggle 0.6s ease; }
+@media (hover: hover) {
+  .intro[data-step="buzon"] .buzon:hover { animation: wiggle 0.6s ease; }
+}
 .buzon.is-shake { animation: shake 0.55s ease; }
 @keyframes idle { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-1.2deg); } }
 @keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 60% { transform: rotate(3deg); } }
@@ -255,7 +265,9 @@ body[data-sky="noche"] .intro__set img { filter: brightness(0.78) saturate(0.85)
 .letter__text { margin: 0; font-size: calc(var(--w) * 0.047); line-height: 1.32; color: #4a3439; white-space: pre-line; }
 .letter__holly { position: absolute; right: 4%; bottom: 6%; width: 17%; height: auto; transform: rotate(-12deg); }
 .intro[data-step="abre"] .letter { opacity: 1; transform: translateY(-56%); }
-.intro[data-step="abre"] .letter:hover { transform: translateY(-60%); }
+@media (hover: hover) {
+  .intro[data-step="abre"] .letter:hover { transform: translateY(-60%); }
+}
 .intro[data-step="leer"] .letter { opacity: 1; animation: letter-out 1.25s var(--ease) forwards; }
 @keyframes letter-out {
   0% { transform: translateY(-56%); z-index: 1; }
@@ -287,7 +299,9 @@ body[data-sky="noche"] .intro__hint { color: #e9def7; }
 }
 @keyframes shimmer { 0%, 55% { background-position: -130% 0; } 100% { background-position: 260% 0; } }
 .cta.is-on { opacity: 1; transform: translate(-50%, 0); }
-.cta:hover { background: var(--red-2); }
+@media (hover: hover) {
+  .cta:hover { background: var(--red-2); }
+}
 .cta:active { transform: translate(-50%, 2px) scale(0.98); }
 
 /* Al volver a ver la intro, todo se acomoda de golpe (sin que el sobre regrese volando) */
@@ -323,7 +337,9 @@ body.is-locked .ed-overlay { display: none; }
 .head__links { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 8px 0 0; color: var(--ink-2); }
 .head__links[hidden] { display: none; }
 .head__reread { margin: 0; padding: 6px 10px; border: 0; background: none; cursor: pointer; font-size: 14px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; opacity: 0.8; }
-.head__reread:hover { opacity: 1; }
+@media (hover: hover) {
+  .head__reread:hover { opacity: 1; }
+}
 body[data-sky="noche"] .head__title span { color: #ff6f7e; text-shadow: 0 0 24px rgba(255, 120, 140, 0.35); }
 body[data-sky="noche"] .head__sub, body[data-sky="noche"] .head__from, body[data-sky="noche"] .head__reread, body[data-sky="noche"] .head__links { color: #e6dcf6; }
 
@@ -481,7 +497,9 @@ body[data-sky="noche"] .lamp-glow { opacity: 1; }
 .wn__dim { position: absolute; z-index: 1; left: var(--hx); top: var(--hy); width: var(--hw); height: var(--hh); background: rgba(74, 46, 92, 0.22); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
 .win.is-locked .wn__dim { opacity: 1; }
 .win.is-locked .wn__num { opacity: 0.85; }
-button.wn:hover { transform: translateY(-2px) scale(1.05); }
+@media (hover: hover) {
+  button.wn:hover { transform: translateY(-2px) scale(1.05); }
+}
 /* Con el mouse encima se asoman los postigos */
 @media (hover: hover) {
   .win:not(.is-open):not(.is-locked) .wn:hover .wn__sh--l { transform: rotateY(-17deg); }
@@ -687,7 +705,7 @@ body[data-sky="noche"] .bw__num { color: #ffe7bd; text-shadow: 0 0 8px rgba(255,
 /* ---------- Lo que sale de la ventana: de 1 a 3 tarjetas apiladas (cupón, nota, foto) ---------- */
 
 .day__front {
-  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 14px; overflow-y: auto;
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 14px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   padding: 58px 18px 34px; pointer-events: none;
   transition: transform 0.28s ease, opacity 0.28s ease;
 }
@@ -789,4 +807,25 @@ body.is-day .explore-hint, body.is-locked .explore-hint { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.2s !important; transition-delay: 0s !important; }
+}
+
+/* ---------- Celular acostado: el día con la fecha a la izquierda y la ventana grande a la derecha ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .day__inner {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto 1fr; column-gap: 28px; row-gap: 6px;
+    align-items: center; justify-items: center;
+    padding: max(10px, env(safe-area-inset-top)) max(64px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(64px, env(safe-area-inset-left));
+  }
+  .day__date { grid-column: 1; grid-row: 2; font-size: clamp(30px, 11dvh, 48px); }
+  .day__hint { grid-column: 1; grid-row: 3; min-height: 1.3em; font-size: 15px; }
+  .day__song { grid-column: 1; grid-row: 4; align-self: start; }
+  .day__stage { grid-column: 2; grid-row: 1 / -1; --sw: min(36vw, 300px, (100vh - 30px) * 0.56); }
+  .day__stage.is-door { --sw: min(40vw, 330px, (100vh - 30px) * 0.78); }
+  .day__front { padding: 12px 64px 12px; }
+}
+@supports (height: 100dvh) {
+  @media (max-height: 520px) and (orientation: landscape) {
+    .day__stage { --sw: min(36vw, 300px, (100dvh - 30px) * 0.56); }
+    .day__stage.is-door { --sw: min(40vw, 330px, (100dvh - 30px) * 0.78); }
+  }
 }

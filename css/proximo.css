@@ -89,7 +89,9 @@ body.is-locked { overflow: hidden; }
 }
 
 .back__label { display: none; }
-.back:hover { transform: translateX(-2px); background: rgba(233, 196, 106, 0.12); }
+@media (hover: hover) {
+  .back:hover { transform: translateX(-2px); background: rgba(233, 196, 106, 0.12); }
+}
 .back:focus-visible,
 button:focus-visible,
 a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
@@ -370,7 +372,9 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   transition: transform 0.3s var(--ease);
 }
 
-.enter:hover { transform: translateY(-2px); }
+@media (hover: hover) {
+  .enter:hover { transform: translateY(-2px); }
+}
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
@@ -548,7 +552,9 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 }
 
 .no { border: 1px solid rgba(245, 238, 240, 0.25); background: transparent; color: var(--text-soft); }
-.ask__choices button:hover { transform: translateY(-2px); }
+@media (hover: hover) {
+  .ask__choices button:hover { transform: translateY(-2px); }
+}
 
 .ask__answer { animation: rise 1.2s var(--ease) both; }
 .ask__answer-big { margin: 0 0 8px; font-family: var(--serif); font-size: clamp(54px, 15vw, 96px); line-height: 1; color: var(--gold-soft); }

@@ -52,13 +52,13 @@
 .account { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 60; font-family: "Manrope", system-ui, sans-serif; }
 .account__chip {
   display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 5px 14px 5px 6px; border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(20, 16, 27, 0.7); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(20, 16, 27, 0.7); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   color: #f6eef1; font: 600 13px "Manrope", system-ui, sans-serif; cursor: pointer;
 }
 .account__name { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account__menu {
   position: absolute; right: 0; top: calc(100% + 8px); width: min(280px, calc(100vw - 24px)); padding: 8px; border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(24, 19, 32, 0.96); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(24, 19, 32, 0.96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
 }
 .account__who { display: grid; padding: 8px 12px 10px; gap: 2px; color: #f6eef1; }
@@ -67,5 +67,23 @@
   display: block; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent;
   color: #f6eef1; font: 600 14px "Manrope", system-ui, sans-serif; text-align: left; cursor: pointer;
 }
-.account__item:hover { background: rgba(255, 255, 255, 0.08); }
+@media (hover: hover) {
+  .account__item:hover { background: rgba(255, 255, 255, 0.08); }
+}
 .account__item.is-danger { color: #f2a0b5; }
+
+/* ---------- iPhone y iPad: arreglos para todas las páginas (este archivo lo cargan todas) ---------- */
+
+/* Al girar el teléfono, Safari no agranda las letras por su cuenta */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Botones y enlaces: sin el recuadro gris al tocarlos y sin la espera del "doble toque para hacer zoom" */
+:where(a, button, [role="button"], label, summary, select) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* Mantener presionado un botón no abre la lupa ni selecciona su texto */
+:where(button, [role="button"]) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Solo iOS: si un campo de texto tiene letra de menos de 16px, Safari hace zoom a toda la página al tocarlo y se queda así */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"]), select, textarea { font-size: max(16px, 1em) !important; }
+}

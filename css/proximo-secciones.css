@@ -54,8 +54,10 @@ body.is-locked .progress { opacity: 0; }
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.glow-card:hover::before,
-.glow-card:hover::after { opacity: 1; }
+@media (hover: hover) {
+  .glow-card:hover::before,
+  .glow-card:hover::after { opacity: 1; }
+}
 
 /* Chispas de los toques */
 .burst {
@@ -397,7 +399,9 @@ body.is-locked .progress { opacity: 0; }
 
 /* ---------- Promesas: mismo brillo que las demás tarjetas ---------- */
 .promise { transition: opacity 1s var(--ease), transform 1s var(--ease), border-color 0.6s; }
-.promise:hover { border-color: rgba(233, 196, 106, 0.38); }
+@media (hover: hover) {
+  .promise:hover { border-color: rgba(233, 196, 106, 0.38); }
+}
 
 /* ---------- Carta al futuro ---------- */
 .future {
@@ -589,7 +593,9 @@ body.is-locked .progress { opacity: 0; }
   transition: transform 0.35s var(--ease), background 0.35s, left 0.6s var(--ease), top 0.6s var(--ease), translate 0.6s var(--ease), padding 0.4s;
 }
 .tl__reveal svg { width: 15px; height: 15px; fill: currentColor; filter: drop-shadow(0 0 4px rgba(243, 223, 166, 0.9)); }
-.tl__reveal:hover { transform: scale(1.05); background: rgba(20, 16, 26, 0.6); }
+@media (hover: hover) {
+  .tl__reveal:hover { transform: scale(1.05); background: rgba(20, 16, 26, 0.6); }
+}
 
 /* Ya descubierta: la foto se ve nítida y el botón se va a la esquina */
 .tl__photo.is-open .tl__reveal { left: calc(100% - 12px); top: calc(100% - 12px); translate: -100% -100%; padding: 8px 14px; animation: none; }
@@ -651,7 +657,9 @@ body.is-locked .progress { opacity: 0; }
   cursor: pointer;
   transition: transform 0.3s var(--ease), background 0.3s;
 }
-.lightbox__close:hover { transform: rotate(90deg); background: rgba(233, 196, 106, 0.16); }
+@media (hover: hover) {
+  .lightbox__close:hover { transform: rotate(90deg); background: rgba(233, 196, 106, 0.16); }
+}
 .lightbox__close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 @media (orientation: landscape) and (max-height: 520px) {
