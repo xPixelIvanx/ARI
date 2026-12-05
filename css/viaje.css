@@ -708,6 +708,9 @@ body.is-locked .page { visibility: hidden; }
 .ph { position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; background: #EAF4FA; }
 .ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ph--empty { background: #EAF4FA; }
+/* Las fotos de verdad se ven completas, con su propia forma */
+.ph:not(.ph--empty) { aspect-ratio: auto; }
+.ph:not(.ph--empty) img { height: auto; }
 .ph__place {
   position: absolute;
   left: 10px;
@@ -768,7 +771,7 @@ body.is-locked .page { visibility: hidden; }
   background: none;
   cursor: zoom-in;
 }
-.stop__photo .ph { aspect-ratio: 4 / 3; }
+.stop__photo .ph.ph--empty { aspect-ratio: 4 / 3; }
 .stop__meta {
   display: grid;
   grid-template-columns: auto 1fr;
