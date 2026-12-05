@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#7EC4EE" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Algo viene en camino</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='14' y='16' width='4' height='14' fill='%238A5A2B'/%3E%3Cpath d='M6 18V11a6 6 0 0 1 12 0v7z' fill='%239FB7C9'/%3E%3Cpath d='M18 18V9h9v9z' fill='%23B8CCDA'/%3E%3Crect x='22' y='4' width='2' height='9' fill='%23555'/%3E%3Crect x='22' y='4' width='7' height='4' fill='%23D94040'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/viaje.css" />
+  <script type="module" src="js/viaje.js"></script>
+  <link rel="stylesheet" href="css/auth.css" />
+  <script type="module" src="js/session.js" data-page="viaje"></script>
+</head>
+<body class="is-locked" data-fase="1">
+  <a class="back" href="index.html" aria-label="Volver al carrusel"><span aria-hidden="true">←</span><span class="back__label">Volver</span></a>
+
+  <!-- El campo: cielo despejado, sol y lomas. Se queda de fondo toda la página. -->
+  <div class="field" aria-hidden="true">
+    <div class="field__sky"></div>
+    <div class="field__sun"></div>
+    <div class="field__birds"><span></span><span></span><span></span></div>
+    <svg class="field__hills" viewBox="0 0 1440 520" preserveAspectRatio="none">
+      <path class="hill hill--far" d="M0 210 C 220 120 420 170 640 150 S 1080 90 1440 170 V520 H0 Z" />
+      <path class="hill hill--mid" d="M0 290 C 260 220 520 270 760 240 S 1180 200 1440 250 V520 H0 Z" />
+      <path class="hill hill--near" d="M0 360 C 300 320 560 350 820 330 S 1240 300 1440 340 V520 H0 Z" />
+    </svg>
+    <div class="field__motes" id="motes"></div>
+  </div>
+
+  <!-- Intro: el buzón (fase 1) o la caja (fase 2) en medio del campo -->
+  <section class="intro" id="intro" aria-label="Introducción">
+    <div class="intro__top">
+      <p class="intro__frase fase1-only" id="frase" data-ed="buzon.frase"></p>
+      <p class="intro__frase fase2-only" id="frase2" data-ed="caja.frase"></p>
+    </div>
+
+    <div class="intro__ground">
+      <div class="intro__flowers" id="flowers" aria-hidden="true"></div>
+
+      <!-- Buzón -->
+      <button class="mailbox fase1-only" id="mailbox" type="button" aria-label="Abrir el buzón">
+        <span class="mailbox__glow" aria-hidden="true"></span>
+        <svg viewBox="0 0 220 280" aria-hidden="true">
+          <defs>
+            <linearGradient id="mb-side" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#D5E2EC" />
+              <stop offset="0.35" stop-color="#A9BFD0" />
+              <stop offset="1" stop-color="#7590A6" />
+            </linearGradient>
+            <linearGradient id="mb-door" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#E4EDF4" />
+              <stop offset="1" stop-color="#9DB3C5" />
+            </linearGradient>
+            <radialGradient id="mb-inside" cx="50%" cy="80%" r="70%">
+              <stop offset="0" stop-color="#FFE7A8" />
+              <stop offset="0.5" stop-color="#C9A15A" />
+              <stop offset="1" stop-color="#3B3448" />
+            </radialGradient>
+            <linearGradient id="mb-post" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#9A6A3C" />
+              <stop offset="1" stop-color="#6E4625" />
+            </linearGradient>
+          </defs>
+          <rect x="132" y="134" width="20" height="146" rx="3" fill="url(#mb-post)" />
+          <rect x="120" y="130" width="44" height="10" rx="3" fill="#7B5030" />
+          <path d="M72 58 L188 62 Q208 64 208 96 V134 L104 140 V92 A32 32 0 0 0 72 58 Z" fill="url(#mb-side)" />
+          <path d="M80 66 L186 69" stroke="#fff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round" />
+          <path class="mailbox__inside" d="M44 140 V93 A28 28 0 0 1 100 93 V140 Z" fill="url(#mb-inside)" />
+          <g class="mailbox__letter">
+            <rect x="52" y="104" width="40" height="28" rx="2" fill="#FFF6E4" />
+            <path d="M52 104 L72 120 L92 104" fill="none" stroke="#C9B48E" stroke-width="2" />
+          </g>
+          <g class="mailbox__door">
+            <path d="M40 140 V92 A32 32 0 0 1 104 92 V140 Z" fill="url(#mb-door)" stroke="#6F889C" stroke-width="2" />
+            <rect x="64" y="68" width="16" height="6" rx="3" fill="#56697A" />
+          </g>
+          <g class="mailbox__flag">
+            <rect x="172" y="44" width="6" height="58" rx="2" fill="#5A5A60" />
+            <rect x="172" y="44" width="30" height="18" rx="2" fill="#D94040" />
+            <circle cx="175" cy="98" r="5" fill="#3F3F45" />
+          </g>
+        </svg>
+      </button>
+
+      <!-- Caja (cuando ya llegó) -->
+      <button class="parcel fase2-only" id="parcel" type="button" aria-label="Abrir la caja">
+        <span class="parcel__light" aria-hidden="true"></span>
+        <span class="parcel__lid parcel__lid--l" aria-hidden="true"></span>
+        <span class="parcel__lid parcel__lid--r" aria-hidden="true"></span>
+        <span class="parcel__body" aria-hidden="true">
+          <span class="parcel__tape"></span>
+          <span class="parcel__stamp">AUSTRALIA</span>
+          <span class="parcel__label" data-ed="caja.etiqueta"></span>
+          <span class="parcel__air"></span>
+        </span>
+      </button>
+    </div>
+
+    <div class="intro__bottom">
+      <p class="intro__hint fase1-only" id="hint" data-ed="buzon.hint"></p>
+      <p class="intro__hint fase2-only" id="hint2" data-ed="caja.hint"></p>
+    </div>
+  </section>
+
+  <!-- El sobre: sale del buzón y se abre en medio de la pantalla -->
+  <div class="stage" id="stage" hidden>
+    <button class="envelope" id="envelope" type="button" aria-label="Abrir la carta">
+      <span class="envelope__back" aria-hidden="true"></span>
+      <span class="envelope__paper" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="envelope__front" aria-hidden="true"></span>
+      <span class="envelope__flap" aria-hidden="true"></span>
+      <span class="envelope__seal" aria-hidden="true">
+        <svg viewBox="0 0 40 40"><g fill="#FCE9B8"><path d="M20 6l1.4 3.2 3.4.3-2.6 2.2.8 3.3-3-1.8-3 1.8.8-3.3-2.6-2.2 3.4-.3z"/><path d="M20 27l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/><path d="M9 17l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/><path d="M30 15l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/><circle cx="25" cy="22" r="1.1"/></g></svg>
+      </span>
+      <span class="envelope__to" aria-hidden="true">Para ti</span>
+      <span class="envelope__mark" aria-hidden="true"><span>???</span></span>
+    </button>
+    <p class="stage__hint" id="stage-hint" data-ed="buzon.sobre"></p>
+  </div>
+
+  <!-- Contenido: se desbloquea al abrir la carta (fase 1) o la caja (fase 2) -->
+  <main class="page" id="page" inert data-ed-root>
+
+    <!-- ===================== Fase 1: algo viene ===================== -->
+    <div class="fase fase1-only">
+      <section class="section" id="carta">
+        <article class="letter reveal">
+          <svg class="letter__cross" viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor"><path d="M20 6l1.4 3.2 3.4.3-2.6 2.2.8 3.3-3-1.8-3 1.8.8-3.3-2.6-2.2 3.4-.3z"/><path d="M20 27l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/><path d="M9 17l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/><path d="M30 15l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/><circle cx="25" cy="22" r="1.1"/></g></svg>
+          <div class="letter__post" aria-hidden="true">
+            <span class="letter__stamp"><svg viewBox="0 0 40 40"><g fill="#FCE9B8"><path d="M20 6l1.4 3.2 3.4.3-2.6 2.2.8 3.3-3-1.8-3 1.8.8-3.3-2.6-2.2 3.4-.3z"/><path d="M20 27l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/><path d="M9 17l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/><path d="M30 15l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z"/></g></svg></span>
+            <span class="letter__mark"><span data-ed="carta.sello"></span></span>
+          </div>
+          <p class="letter__hello" data-ed="carta.saludo"></p>
+          <div class="letter__body" id="letter" data-ed-list="carta.parrafos"></div>
+          <p class="letter__bye" data-ed="carta.despedida"></p>
+          <p class="letter__sign" data-ed="carta.firma"></p>
+          <p class="letter__ps" data-ed="carta.pd"></p>
+        </article>
+      </section>
+
+      <section class="section" id="rastro">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-ed="rastreo.titulo"></h2>
+          <p class="section__lead" data-ed="rastreo.texto"></p>
+        </div>
+        <ol class="track reveal" id="track" data-ed-list="rastreo.etapas"></ol>
+        <p class="track__eta reveal"><span aria-hidden="true">✦</span> <span data-ed="rastreo.llegada"></span></p>
+      </section>
+    </div>
+
+    <!-- ===================== Fase 2: ya llegó ===================== -->
+    <div class="fase fase2-only">
+      <header class="hero">
+        <figure class="hero__photo reveal" data-ed-img="hero.foto" id="hero-photo"></figure>
+        <p class="hero__hello reveal" data-ed="hero.saludo"></p>
+        <h1 class="hero__name reveal" data-ed="nombre"></h1>
+        <p class="hero__sub reveal" data-ed="hero.sub"></p>
+      </header>
+
+      <section class="section" id="viaje">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-ed="viaje.titulo"></h2>
+          <p class="section__lead" data-ed="viaje.texto"></p>
+        </div>
+        <ol class="trip" id="trip" data-ed-list="viaje.paradas"></ol>
+      </section>
+
+      <section class="section" id="final">
+        <div class="finale reveal">
+          <p class="finale__num" aria-hidden="true">88</p>
+          <h2 class="finale__title" data-ed="final.titulo"></h2>
+          <div class="finale__body" id="final-body" data-ed-list="final.parrafos"></div>
+          <p class="finale__sign" data-ed="final.firma"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Foto en grande -->
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Foto del viaje">
+    <button class="lightbox__close" id="lb-close" type="button" aria-label="Cerrar">×</button>
+    <figure class="lightbox__fig">
+      <img id="lb-img" alt="" />
+      <figcaption><b id="lb-place"></b><span id="lb-text"></span></figcaption>
+    </figure>
+  </div>
+
+  <!-- Aviso en vivo: el admin liberó la página mientras ella estaba aquí -->
+  <div class="arrived" id="arrived" hidden role="status">
+    <p data-ed="ui.aviso">Algo acaba de llegar…</p>
+    <button type="button" id="arrived-go">Ver</button>
+  </div>
+</body>
+</html>

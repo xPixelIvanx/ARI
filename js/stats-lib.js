@@ -1,13 +1,14 @@
 // Utilidades compartidas por el panel de admin y el Wrapped: nombres legibles, formatos y premios (de broma).
 // Los datos vienen del documento usuarios/{uid} que escribe js/session.js.
 
-export const PAGE_NAMES = { index: "El carrusel", regalo: "El regalo", proximo: "La pregunta", adviento: "Calendario de adviento", navidad: "Navidad", wrapped: "El Wrapped", admin: "Panel" };
+export const PAGE_NAMES = { index: "El carrusel", regalo: "El regalo", proximo: "La pregunta", adviento: "Calendario de adviento", navidad: "Navidad", viaje: "Algo viene en camino", wrapped: "El Wrapped", admin: "Panel" };
 
 export const SECTION_NAMES = {
   index_regalo: "Carrusel · el regalo",
   index_cuenta_regresiva: "Carrusel · la cuenta regresiva",
   index_navidad: "Carrusel · Navidad",
   index_proximamente: "Carrusel · próximamente",
+  index_viaje: "Carrusel · algo viene en camino",
   index_wrapped: "Carrusel · el Wrapped",
   adviento_intro: "Adviento · el buzón y la carta",
   adviento_inicio: "Adviento · el título",
@@ -19,6 +20,12 @@ export const SECTION_NAMES = {
   navidad_regalos: "Navidad · los regalos",
   navidad_santa: "Navidad · la carta a Santa",
   navidad_esfera: "Navidad · la esfera de nieve",
+  viaje_intro: "Viaje · el buzón (o la caja)",
+  viaje_carta: "Viaje · la carta misteriosa",
+  viaje_rastro: "Viaje · el rastreo",
+  viaje_inicio: "Viaje · ya llegó",
+  viaje_fotos: "Viaje · las fotos del viaje",
+  viaje_final: "Viaje · el final",
   regalo_intro: "Regalo · la intro",
   regalo_inicio: "Regalo · el inicio",
   regalo_carta: "Regalo · la carta",
@@ -51,6 +58,10 @@ export const ACTION_NAMES = {
   proximo_rascado: "Rascó la pregunta final",
   proximo_no: "Le dio a “No”",
   proximo_si: "Dijo que sí",
+  viaje_buzon: "Abrió el buzón",
+  viaje_carta: "Abrió la carta misteriosa",
+  viaje_caja: "Abrió la caja (ya llegó)",
+  viaje_foto: "Vio una foto del viaje en grande",
   adviento_carta: "Leyó la carta del calendario",
   adviento_dia: "Abrió una ventanita del calendario",
   adviento_cerrada: "Intentó abrir una ventanita antes de tiempo",

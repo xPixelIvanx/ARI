@@ -14,6 +14,7 @@ const SECTIONS = {
   ],
   adviento: [["dia", "#day:not([hidden])"], ["inicio", "#inicio"], ["calendario", "#calendario"]],
   navidad: [["inicio", "header.hero"], ["carta", "#carta"], ["regalos", "#regalos"], ["santa", "#santa"], ["esfera", "#esfera"]],
+  viaje: [["carta", "#carta"], ["rastro", "#rastro"], ["inicio", "header.hero"], ["fotos", "#viaje"], ["final", "#final"]],
 };
 
 function currentSection() {

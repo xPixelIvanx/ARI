@@ -1,4 +1,4 @@
-import { applyStatic, loadContent, markRendered } from "./content.js";
+import { applyStatic, fetchPublished, loadContent, markRendered } from "./content.js";
 import { montarCofre, slideZona, zonasVisibles } from "./cofre-ui.js";
 
 // Textos y fecha editables por la cuenta admin (modo edición); si no hay nada publicado se usa lo escrito aquí.
@@ -8,6 +8,7 @@ const CONTENT = await loadContent(
     wrapped: "2027-01-01T00:00:00",
     navidad: "2026-12-24T00:00:00",
     navidadVisible: "2026-12-01T00:00:00",
+    viajeVisible: "2026-12-01T00:00:00",
     // Códigos secretos de 6 números (modo edición > Ajustes > Códigos secretos): cada uno da cupón, nota y/o foto y puede abrir una zona secreta
     codigos: [],
     cofre: { firma: "Iván" },
@@ -39,6 +40,9 @@ if (!isAdminHint && Date.now() < WRAPPED_VISIBLE_FROM) document.querySelector(".
 const NAVIDAD = new Date(CONTENT.navidad);
 const NAVIDAD_VISIBLE_FROM = new Date(CONTENT.navidadVisible).getTime() || 0;
 if (!isAdminHint && Date.now() < NAVIDAD_VISIBLE_FROM) document.querySelector(".card--xmas")?.closest(".slide")?.remove();
+
+// Algo viene en camino (viaje.html): la tarjeta del buzón se ve desde "viajeVisible"; el admin la ve siempre.
+if (!isAdminHint && Date.now() < (new Date(CONTENT.viajeVisible).getTime() || 0)) document.querySelector(".card--lamb")?.closest(".slide")?.remove();
 
 // Zonas secretas: una tarjeta más por cada código que las abre (el admin las ve todas, con candado si ella aún no las abre)
 zonasVisibles(CONTENT, isAdminHint).forEach((z) => ring.append(slideZona(z)));
@@ -307,6 +311,17 @@ function navidadTick() {
 }
 const navidadId = setInterval(navidadTick, 1000);
 navidadTick();
+
+// Cuando el admin libera la página del viaje, la tarjeta pasa de "Tienes correo" a "Ya llegó".
+fetchPublished(5000, "viaje-estado")
+  .then((e) => {
+    if (!e?.revelado) return;
+    document.querySelectorAll('[data-t="vsoon"]').forEach((el) => (el.hidden = true));
+    document.querySelectorAll('[data-t="vready"]').forEach((el) => (el.hidden = false));
+    document.querySelectorAll(".card--lamb").forEach((el) => el.classList.add("is-ready"));
+    if (ready) measure();
+  })
+  .catch(() => {});
 
 addEventListener("resize", measure);
 document.fonts?.ready.then(measure);

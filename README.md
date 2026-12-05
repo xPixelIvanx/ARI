@@ -109,6 +109,22 @@ npx serve .
 - **Textos:** todo se edita en el modo edición; los de respaldo están en `js/navidad-contenido.js`.
 - **Estadísticas:** apartados `navidad_*` y acciones `navidad_arbol`, `navidad_regalo` y `navidad_esfera` (con sus premios en el Wrapped).
 
+## Algo viene en camino (`viaje.html`)
+
+Para el corderito que viene de Australia. Tiene dos fases y **tú decides cuándo cambia**:
+
+1. **Antes de que llegue:** un buzón en un campo con cielo despejado. Ella lo toca, sale volando un sobre con un sello de estrellas (la Cruz del Sur) y adentro hay una carta sin firma: sabe que algo viene, pero no qué. Abajo está el **rastreo**: las etapas que aún no llegan salen como “? ? ?”.
+2. **Cuando ya llegó:** en el mismo campo aparece una caja (“AUSTRALIA”). Al abrirla: su nombre, la foto principal y el **diario del viaje** (postales con foto, lugar y anécdota) y un final.
+
+**Control del envío (solo admin):** en la página sale un botón “📦 Control del envío” abajo a la izquierda:
+- **¿Dónde va?** elige hasta qué etapa del rastreo ve ella.
+- **Ya llegó: liberar la página** cambia a la fase 2. Si ella tiene la página abierta, le sale el aviso “Algo acaba de llegar a tu puerta…”. **Volver a ocultarla** regresa a la fase 1.
+- **Ver como ella: Antes / Después / Real** solo cambia lo que ves tú en ese dispositivo.
+
+El estado se guarda en `edicion/viaje-estado` (no hace falta publicar el modo edición para liberarla). Textos, etapas, fotos de las postales (toca cada foto) y el nombre se cambian en el **modo edición**; ahí se ven las dos fases juntas. Mientras una postal no tenga foto, sale un corderito dibujado.
+
+En el carrusel, la tarjeta “Tienes correo” (antes “Próximamente”) lleva al buzón y cambia sola a “Ya llegó” al liberar la página. Desde cuándo se ve: modo edición del carrusel > Ajustes > Algo viene en camino.
+
 ## Calendario de adviento (`adviento.html`)
 
 - **Ilustraciones:** acuarelas pintadas con Stitch, en `assets/adviento/` (buzón, farol, sobre, techo, ventana con postigos, puerta, casas, árbol, trineo, nieve…). Las que llevan `-luces` son solo las luces, que se encienden de noche.

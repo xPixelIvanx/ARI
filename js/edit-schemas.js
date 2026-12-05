@@ -17,6 +17,7 @@ export const PAGES = [
   ["Próximo", "proximo.html"],
   ["Adviento", "adviento.html"],
   ["Navidad", "navidad.html"],
+  ["Viaje", "viaje.html"],
   ["Wrapped", "wrapped.html"],
   ["Panel", "admin.html"],
 ];
@@ -256,6 +257,48 @@ export default {
     ],
   },
 
+  viaje: {
+    lists: {
+      "carta.parrafos": { label: "párrafo", new: "Escribe aquí.", rows: 4 },
+      "rastreo.etapas": {
+        label: "etapa",
+        new: { titulo: "Nueva etapa", texto: "Dónde va." },
+        fields: [
+          { k: "titulo", label: "Título" },
+          { k: "texto", label: "Texto", type: "textarea", rows: 2 },
+        ],
+      },
+      "viaje.paradas": {
+        label: "parada",
+        new: { foto: "", lugar: "Nuevo lugar", fecha: "", texto: "Lo que pasó aquí." },
+        fields: [
+          { k: "foto", label: "Foto", type: "image" },
+          { k: "lugar", label: "Lugar" },
+          { k: "fecha", label: "Cuándo" },
+          { k: "texto", label: "Anécdota", type: "textarea", rows: 4 },
+        ],
+      },
+      "final.parrafos": { label: "párrafo", new: "Escribe aquí.", rows: 3 },
+    },
+    settings: [
+      {
+        title: "Cuando ya llegó",
+        fields: [
+          { path: "nombre", label: "Su nombre (el del corderito)" },
+          { path: "hero.foto", label: "Foto principal", type: "image" },
+        ],
+      },
+      {
+        title: "El rastreo (antes de que llegue)",
+        fields: [
+          { path: "rastreo.llegada", label: "Cuándo llega (texto)" },
+          { path: "rastreo.etapas", type: "list", label: "Etapas. Cuál ya se ve lo eliges en la página, con el botón “Control del envío”." },
+        ],
+      },
+      { title: "Las fotos del viaje", fields: [{ path: "viaje.paradas", type: "list" }] },
+    ],
+  },
+
   wrapped: {
     lists: {},
     settings: [{ title: "Mensaje final", fields: [{ path: "outro", label: "Mensaje", type: "textarea", rows: 4 }, { path: "firma", label: "Firma" }] }],
@@ -291,6 +334,7 @@ export default {
           { path: "navidadVisible", label: "Desde cuándo se ve la tarjeta (con su cuenta regresiva)", type: "datetime" },
         ],
       },
+      { title: "Algo viene en camino", fields: [{ path: "viajeVisible", label: "Desde cuándo se ve la tarjeta del buzón", type: "datetime" }] },
       { title: "Wrapped", fields: [{ path: "wrapped", label: "Cuándo se abre el Wrapped", type: "datetime" }] },
       {
         title: "Códigos secretos y cofre",
