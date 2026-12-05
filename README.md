@@ -121,7 +121,7 @@ Para el corderito que viene de Australia. Tiene dos fases y **tú decides cuánd
 - **Ya llegó: liberar la página** cambia a la fase 2. Si ella tiene la página abierta, le sale el aviso “Algo acaba de llegar a tu puerta…”. **Volver a ocultarla** regresa a la fase 1.
 - **Ver como ella: Antes / Después / Real** solo cambia lo que ves tú en ese dispositivo.
 
-El estado se guarda en `edicion/viaje-estado` (no hace falta publicar el modo edición para liberarla). Textos, etapas, fotos de las postales (toca cada foto) y el nombre se cambian en el **modo edición**; ahí se ven las dos fases juntas. Mientras una postal no tenga foto, sale un corderito dibujado.
+El estado se guarda en `edicion/viaje-estado` (no hace falta publicar el modo edición para liberarla). Textos, etapas, fotos de las postales (toca cada foto) y el nombre se cambian en el **modo edición**; ahí se ven las dos fases juntas. Mientras una postal no tenga foto, sale una ilustración de Australia (Sídney, la playa, el koala, el outback, Uluru, el aeropuerto). Las ilustraciones (campo, buzón, sobre, caja, postales) están hechas con Stitch y viven en `assets/viaje/`.
 
 En el carrusel, la tarjeta “Tienes correo” (antes “Próximamente”) lleva al buzón y cambia sola a “Ya llegó” al liberar la página. Desde cuándo se ve: modo edición del carrusel > Ajustes > Algo viene en camino.
 

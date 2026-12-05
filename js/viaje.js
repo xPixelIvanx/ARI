@@ -54,36 +54,9 @@ $("#arrived-go").textContent = C.ui.ver;
 
 /* ---------- Dibujos ---------- */
 
-// El corderito (para cuando todavía no hay foto). Solo se usa en la fase 2.
-function lambSVG(className = "") {
-  const ns = "http://www.w3.org/2000/svg";
-  const wrap = document.createElementNS(ns, "svg");
-  wrap.setAttribute("viewBox", "0 0 200 200");
-  wrap.setAttribute("aria-hidden", "true");
-  if (className) wrap.setAttribute("class", className);
-  wrap.innerHTML = `
-    <g fill="#A8DEC7">
-      <rect x="74" y="160" width="18" height="28" rx="9"/><rect x="108" y="160" width="18" height="28" rx="9"/>
-    </g>
-    <g fill="#C4ECDB">
-      <circle cx="100" cy="132" r="46"/><circle cx="62" cy="114" r="22"/><circle cx="138" cy="114" r="22"/>
-      <circle cx="66" cy="152" r="22"/><circle cx="134" cy="152" r="22"/><circle cx="100" cy="170" r="22"/>
-      <circle cx="80" cy="96" r="20"/><circle cx="120" cy="96" r="20"/>
-    </g>
-    <path d="M100 157 C 74 140 80 116 100 128 C 120 116 126 140 100 157 Z" fill="#F48FB1" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-    <ellipse cx="60" cy="72" rx="20" ry="9" transform="rotate(-28 60 72)" fill="#C4ECDB"/>
-    <ellipse cx="60" cy="72" rx="12" ry="4.5" transform="rotate(-28 60 72)" fill="#F7B8CD"/>
-    <ellipse cx="140" cy="72" rx="20" ry="9" transform="rotate(28 140 72)" fill="#C4ECDB"/>
-    <ellipse cx="140" cy="72" rx="12" ry="4.5" transform="rotate(28 140 72)" fill="#F7B8CD"/>
-    <ellipse cx="100" cy="78" rx="34" ry="30" fill="#EAF8F1"/>
-    <g fill="#C4ECDB"><circle cx="86" cy="50" r="11"/><circle cx="100" cy="45" r="12"/><circle cx="114" cy="50" r="11"/></g>
-    <ellipse cx="88" cy="80" rx="4.6" ry="5.6" fill="#2B2730"/><ellipse cx="112" cy="80" rx="4.6" ry="5.6" fill="#2B2730"/>
-    <circle cx="89.6" cy="78" r="1.6" fill="#fff"/><circle cx="113.6" cy="78" r="1.6" fill="#fff"/>
-    <circle cx="78" cy="92" r="5" fill="#F7B8CD" opacity="0.7"/><circle cx="122" cy="92" r="5" fill="#F7B8CD" opacity="0.7"/>
-    <path d="M96 90 h8 l-4 4 z" fill="#E88AA8"/>
-    <path d="M94 97 q6 5 12 0" fill="none" stroke="#2B2730" stroke-width="2" stroke-linecap="round"/>`;
-  return wrap;
-}
+// Mientras no haya foto: una postal ilustrada de Australia (assets/viaje/postal-1…6)
+const POSTALES = 6;
+const postal = (i) => `assets/viaje/postal-${(i % POSTALES) + 1}.webp`;
 
 // Lucecitas que flotan en el campo (el "misterio")
 function motes() {
@@ -97,23 +70,6 @@ function motes() {
     m.style.setProperty("--delay", `${-Math.random() * 16}s`);
     m.style.setProperty("--s", `${2 + Math.random() * 4}px`);
     box.append(m);
-  }
-}
-
-// Florecitas en el pasto, alrededor del buzón
-function flowers() {
-  const box = $("#flowers");
-  const colors = ["#FFFFFF", "#FFE27A", "#F7B8CD", "#C9B6F2", "#FFFFFF"];
-  const n = innerWidth < 600 ? 14 : 24;
-  for (let i = 0; i < n; i++) {
-    const f = el("span");
-    const side = i % 2 ? 1 : -1;
-    f.style.setProperty("--x", `${50 + side * (12 + Math.random() * 40)}%`);
-    f.style.setProperty("--y", `${Math.random() * 70}%`);
-    f.style.setProperty("--c", colors[i % colors.length]);
-    f.style.setProperty("--s", `${5 + Math.random() * 6}px`);
-    f.style.setProperty("--delay", `${-Math.random() * 4}s`);
-    box.append(f);
   }
 }
 
@@ -155,7 +111,7 @@ function renderTrack() {
 
 /* ---------- Fase 2: el viaje ---------- */
 
-const photo = (src, alt, { className = "", place = "" } = {}) => {
+const photo = (src, alt, { className = "", place = "", n = 0 } = {}) => {
   const fig = el("div", `ph ${className}`);
   if (src) {
     const img = el("img");
@@ -166,7 +122,12 @@ const photo = (src, alt, { className = "", place = "" } = {}) => {
     fig.append(img);
   } else {
     fig.classList.add("ph--empty");
-    fig.append(lambSVG("ph__lamb"));
+    const img = el("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.src = postal(n);
+    fig.append(img);
     if (place) fig.append(el("span", "ph__place", place));
     if (EDITING) fig.append(el("span", "ph__hint", "Toca para poner la foto"));
   }
@@ -190,7 +151,7 @@ function renderTrip() {
     pic.type = "button";
     pic.dataset.edImg = `viaje.paradas.${i}.foto`;
     pic.setAttribute("aria-label", `Ver la foto: ${s.lugar}`);
-    pic.append(photo(s.foto, s.lugar, { place: s.lugar }));
+    pic.append(photo(s.foto, s.lugar, { place: s.lugar, n: i }));
     if (!EDITING) pic.addEventListener("click", () => lightbox(s, i));
     const meta = el("div", "stop__meta");
     meta.append(
@@ -217,10 +178,9 @@ function renderFinal() {
 /* ---------- Foto en grande ---------- */
 
 const lb = $("#lightbox");
-async function lightbox(s) {
-  if (!s.foto) return;
+async function lightbox(s, i) {
   action("viaje_foto");
-  $("#lb-img").src = (await resolveMedia(s.foto)) || "";
+  $("#lb-img").src = s.foto ? (await resolveMedia(s.foto)) || "" : postal(i);
   $("#lb-img").alt = s.lugar;
   $("#lb-place").textContent = s.lugar;
   $("#lb-text").textContent = s.texto;
@@ -477,7 +437,6 @@ function introPreview() {
     el("p", "intro-edit__tag", "Cuando ya llegó · la caja"),
     ...row("Arriba de la caja:", "caja.frase", "intro-edit__big"),
     ...row("Abajo de la caja:", "caja.hint"),
-    ...row("Etiqueta de la caja:", "caja.etiqueta"),
     ...row("Aviso si la liberas mientras ella está viendo la carta:", "ui.aviso")
   );
   page.prepend(box);
@@ -489,7 +448,6 @@ const getPath = (path) => path.split(".").reduce((o, k) => o?.[k], C) ?? "";
 /* ---------- Arranque ---------- */
 
 motes();
-flowers();
 renderLetter();
 renderTrack();
 renderHero();
