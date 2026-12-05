@@ -159,12 +159,38 @@ const RAD = 180 / Math.PI;
 let drag = null;
 let suppressClick = false;
 
-scene.addEventListener("pointerdown", (e) => {
+// Safari (Mac, iPhone, iPad) a veces no sabe qué hay bajo el dedo o el mouse en una tarjeta 3D quieta: el clic "cae" en el
+// carrusel (sale la manita de arrastrar) y el botón nunca se entera; con el carrusel girando sí funcionaba.
+// Por eso un toque sin arrastre se resuelve aquí, con la posición en pantalla de los botones de la tarjeta del frente.
+let tapClick = 0; // cuándo se activó un botón a mano (para no activarlo dos veces si el navegador también manda su clic)
+const frontSlot = () => slots[mod(Math.round(target))];
+const inRect = (r, x, y, m = 0) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m;
+function tapTarget(x, y) {
+  if (document.documentElement.classList.contains("ed-on")) return null; // modo edición: los textos se editan al tocarlos
+  const front = frontSlot();
+  if (!front || !inRect(front.getBoundingClientRect(), x, y)) return null;
+  let best = null;
+  let area = Infinity;
+  front.querySelectorAll("a[href], button, [role='button']").forEach((el) => {
+    if (el.disabled || el.closest("[hidden]") || !el.getClientRects().length || getComputedStyle(el).visibility === "hidden") return;
+    const r = el.getBoundingClientRect();
+    if (inRect(r, x, y, 6) && r.width * r.height < area) (best = el), (area = r.width * r.height);
+  });
+  return best;
+}
+
+// Se escucha en toda la página: si Safari manda el toque al fondo en vez de a la tarjeta, igual se reconoce
+addEventListener("pointerdown", (e) => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
+  const t = e.target;
+  const fellThrough = t === document.body || t === document.documentElement || t?.classList?.contains("hub");
+  if (!scene.contains(t) && !(fellThrough && inRect(scene.getBoundingClientRect(), e.clientX, e.clientY))) return;
   drag = { x: e.clientX, startPos: pos, moved: false, min: e.pointerType === "mouse" ? DRAG_START : TOUCH_START, samples: [{ t: performance.now(), x: e.clientX }] };
 });
 
 addEventListener("pointermove", (e) => {
+  // Con mouse, sobre un botón de la tarjeta del frente sale la manita de clic (no la de arrastrar)
+  if (!drag && e.pointerType === "mouse") scene.style.cursor = tapTarget(e.clientX, e.clientY) ? "pointer" : "";
   if (!drag) return;
   const dx = e.clientX - drag.x;
   if (!drag.moved && Math.abs(dx) > drag.min) drag.moved = true;
@@ -179,11 +205,19 @@ addEventListener("pointermove", (e) => {
   updateActive();
 });
 
-function endDrag() {
+function endDrag(e) {
   if (!drag) return;
   const { moved, samples } = drag;
   drag = null;
-  if (!moved) return;
+  if (!moved) {
+    // Un toque: se activa el botón o enlace de la tarjeta del frente que quedó bajo el dedo
+    const el = e?.type === "pointerup" && tapTarget(e.clientX, e.clientY);
+    if (el) {
+      tapClick = performance.now();
+      el.click();
+    }
+    return;
+  }
 
   suppressClick = true; // evita que soltar encima de un botón lo active
   setTimeout(() => (suppressClick = false), 0);
@@ -200,8 +234,13 @@ function endDrag() {
 }
 addEventListener("pointerup", endDrag);
 addEventListener("pointercancel", endDrag);
-scene.addEventListener("click", (e) => {
-  if (suppressClick) e.preventDefault();
+addEventListener("click", (e) => {
+  if (suppressClick && scene.contains(e.target)) e.preventDefault();
+  // El navegador también mandó su clic después del que ya se activó a mano: se ignora (si no, se abriría dos veces)
+  if (e.isTrusted && performance.now() - tapClick < 700) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
 }, true);
 
 // ---------- Cuenta regresiva (en todas las copias) ----------

@@ -847,6 +847,7 @@ function tapWindow(n, bw) {
     bw.classList.add("is-open");
     music.ornament(n % 5);
     sayDay(UI.sacar);
+    guardarCupon(n); // el cupón ya se ve por la ventana: se guarda en su cofre aunque no saque la tarjeta
     setTimeout(() => bw.isConnected && sparkleAt(bw, { n: 12, spread: 80 }), T(600));
     return;
   }
