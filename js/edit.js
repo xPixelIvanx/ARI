@@ -285,26 +285,197 @@ function makeText(el) {
 
 /* ---------- Imágenes ---------- */
 
-async function compress(file, max = 1600) {
-  const src = URL.createObjectURL(file);
+// src: File/Blob o URL. crop: { x, y, w, h } en pixeles de la foto original (opcional).
+async function compress(src, max = 1600, crop = null) {
+  const own = typeof src !== "string";
+  const url = own ? URL.createObjectURL(src) : src;
   try {
     const img = new Image();
-    img.src = src;
+    img.src = url;
     await img.decode();
-    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.round(img.naturalWidth * k);
-    const hh = Math.round(img.naturalHeight * k);
+    const c = crop || { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+    const k = Math.min(1, max / Math.max(c.w, c.h));
+    const w = Math.max(1, Math.round(c.w * k));
+    const hh = Math.max(1, Math.round(c.h * k));
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = hh;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, w, hh);
-    ctx.drawImage(img, 0, 0, w, hh);
+    ctx.drawImage(img, c.x, c.y, c.w, c.h, 0, 0, w, hh);
     const blob = await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/jpeg", 0.82));
     return { blob, ratio: `${w}/${hh}` };
   } finally {
-    URL.revokeObjectURL(src);
+    if (own) URL.revokeObjectURL(url);
+  }
+}
+
+// Busca barras oscuras parejas en las orillas (marcos negros de capturas o escaneos).
+function darkBorders(img) {
+  try {
+    const k = Math.min(1, 400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k));
+    const hh = Math.max(1, Math.round(img.naturalHeight * k));
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = hh;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, hh);
+    const d = ctx.getImageData(0, 0, w, hh).data;
+    const dark = (x, y) => {
+      const i = (y * w + x) * 4;
+      const hi = Math.max(d[i], d[i + 1], d[i + 2]);
+      return hi < 60 && hi - Math.min(d[i], d[i + 1], d[i + 2]) < 14;
+    };
+    const row = (y) => { let n = 0; for (let x = 0; x < w; x++) n += dark(x, y); return n / w > 0.85; };
+    const col = (x) => { let n = 0; for (let y = 0; y < hh; y++) n += dark(x, y); return n / hh > 0.85; };
+    let t = 0, b = 0, l = 0, r = 0;
+    while (t < hh * 0.3 && row(t)) t++;
+    while (b < hh * 0.3 && row(hh - 1 - b)) b++;
+    while (l < w * 0.3 && col(l)) l++;
+    while (r < w * 0.3 && col(w - 1 - r)) r++;
+    if (!(t + b + l + r)) return null;
+    const pad = (n) => (n ? n + 1 : 0); // la orillita borrosa del marco
+    [t, b, l, r] = [pad(t), pad(b), pad(l), pad(r)];
+    return { x: l / w, y: t / hh, w: (w - l - r) / w, h: (hh - t - b) / hh };
+  } catch {
+    return null;
+  }
+}
+
+// Recortador: muestra la foto con un recuadro que se mueve y se estira con el dedo o el mouse.
+// Devuelve { x, y, w, h } en pixeles de la foto, "full" (usar completa) o null (cancelar).
+function cropDialog(url, title = "Recortar foto") {
+  return new Promise(async (resolve) => {
+    const img = h("img", { class: "ed-crop__img", alt: "", draggable: "false" });
+    img.src = url;
+    try {
+      await img.decode();
+    } catch {
+      return resolve("full");
+    }
+    const W = img.naturalWidth;
+    const H = img.naturalHeight;
+    const auto = darkBorders(img);
+    // r: recuadro en fracciones de la foto (0..1)
+    let r = auto ? { ...auto } : { x: 0, y: 0, w: 1, h: 1 };
+    const handles = ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map((d) => h("span", { class: `ed-crop__h ed-crop__h--${d}`, "data-h": d }));
+    const box = h("div", { class: "ed-crop__box" }, h("span", { class: "ed-crop__grid" }), ...handles);
+    const shade = h("span", { class: "ed-crop__shade" });
+    const stage = h("div", { class: "ed-crop__stage" }, img, h("span", { class: "ed-crop__clip" }, shade), box);
+    const note = h("p", { class: "ed-crop__note" }, auto ? "Encontré bordes oscuros y ya los dejé fuera. Ajusta el recuadro si quieres." : "Arrastra las esquinas u orillas del recuadro. Arrastra adentro para moverlo.");
+    const done = (v) => {
+      removeEventListener("resize", layout);
+      removeEventListener("keydown", onKey, true);
+      wrap.remove();
+      document.documentElement.classList.remove("ed-cropping");
+      resolve(v);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") (e.preventDefault(), done(null));
+    };
+    const reset = () => ((r = { x: 0, y: 0, w: 1, h: 1 }), draw());
+    const wrap = h(
+      "div",
+      { class: "ed-ui ed-crop", role: "dialog", "aria-modal": "true", "aria-label": title },
+      h("div", { class: "ed-crop__top" }, h("b", {}, title), note),
+      stage,
+      h(
+        "div",
+        { class: "ed-crop__bar" },
+        h("button", { type: "button", class: "ed-btn ed-btn--ghost", onclick: () => done(null) }, "Cancelar"),
+        h("button", { type: "button", class: "ed-btn ed-btn--ghost", onclick: reset }, "Toda la foto"),
+        h(
+          "button",
+          {
+            type: "button",
+            class: "ed-btn ed-crop__ok",
+            onclick: () => {
+              if (r.x <= 0.001 && r.y <= 0.001 && r.w >= 0.999 && r.h >= 0.999) return done("full");
+              const x = Math.round(r.x * W);
+              const y = Math.round(r.y * H);
+              done({ x, y, w: Math.max(1, Math.min(W - x, Math.round(r.w * W))), h: Math.max(1, Math.min(H - y, Math.round(r.h * H))) });
+            },
+          },
+          "Recortar"
+        )
+      )
+    );
+    let sw = 0;
+    let sh = 0;
+    function layout() {
+      const top = wrap.querySelector(".ed-crop__top").offsetHeight;
+      const bar = wrap.querySelector(".ed-crop__bar").offsetHeight;
+      const maxW = innerWidth - 40;
+      const maxH = innerHeight - top - bar - 48;
+      const k = Math.min(maxW / W, maxH / H);
+      sw = Math.max(40, Math.floor(W * k));
+      sh = Math.max(40, Math.floor(H * k));
+      stage.style.width = `${sw}px`;
+      stage.style.height = `${sh}px`;
+      draw();
+    }
+    function draw() {
+      for (const n of [box, shade]) {
+        n.style.left = `${r.x * sw}px`;
+        n.style.top = `${r.y * sh}px`;
+        n.style.width = `${r.w * sw}px`;
+        n.style.height = `${r.h * sh}px`;
+      }
+    }
+    let drag = null;
+    box.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      box.setPointerCapture(e.pointerId);
+      drag = { mode: e.target.dataset.h || "move", px: e.clientX, py: e.clientY, r0: { ...r } };
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = (e.clientX - drag.px) / sw;
+      const dy = (e.clientY - drag.py) / sh;
+      const o = drag.r0;
+      const minW = Math.min(1, 36 / sw);
+      const minH = Math.min(1, 36 / sh);
+      let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+      const m = drag.mode;
+      if (m === "move") {
+        const nx = Math.min(Math.max(0, o.x + dx), 1 - o.w);
+        const ny = Math.min(Math.max(0, o.y + dy), 1 - o.h);
+        r = { ...o, x: nx, y: ny };
+        return draw();
+      }
+      if (m.includes("w")) x1 = Math.min(Math.max(0, o.x + dx), x2 - minW);
+      if (m.includes("e")) x2 = Math.max(Math.min(1, x2 + dx), x1 + minW);
+      if (m.includes("n")) y1 = Math.min(Math.max(0, o.y + dy), y2 - minH);
+      if (m.includes("s")) y2 = Math.max(Math.min(1, y2 + dy), y1 + minH);
+      r = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+      draw();
+    });
+    const end = () => (drag = null);
+    box.addEventListener("pointerup", end);
+    box.addEventListener("pointercancel", end);
+    document.documentElement.classList.add("ed-cropping");
+    document.body.append(wrap);
+    addEventListener("resize", layout);
+    addEventListener("keydown", onKey, true);
+    toastEl?.classList.remove("is-on");
+    layout();
+    wrap.querySelector(".ed-crop__ok").focus({ preventScroll: true });
+  });
+}
+
+// Recorta (o no) y achica. Devuelve { blob, ratio } o null si se canceló.
+async function cropAndCompress(src, max) {
+  const own = typeof src !== "string";
+  const url = own ? URL.createObjectURL(src) : src;
+  try {
+    const crop = await cropDialog(url);
+    if (crop === null) return null;
+    status("Procesando foto…", "busy");
+    return await compress(url, max, crop === "full" ? null : crop);
+  } finally {
+    if (own) URL.revokeObjectURL(url);
   }
 }
 
@@ -323,20 +494,59 @@ function chooseFile(accept) {
   });
 }
 
-// Elige una foto, la achica y la guarda en este dispositivo. Devuelve { id, ratio } o null.
+// Elige una foto, deja recortarla, la achica y la guarda en este dispositivo. Devuelve { id, ratio } o null.
 async function pickImage(max = 1600) {
   const file = await chooseFile("image/*");
   if (!file) return null;
-  status("Procesando foto…", "busy");
   try {
-    const { blob, ratio } = await compress(file, max);
-    const id = await saveLocal(blob, "jpg");
+    const out = await cropAndCompress(file, max);
+    if (!out) return null;
+    const id = await saveLocal(out.blob, "jpg");
     toastEl?.classList.remove("is-on");
-    return { id, ratio };
+    return { id, ratio: out.ratio };
   } catch {
     status("No se pudo leer esa foto. Prueba con otra (JPG o PNG).", "error");
     return null;
   }
+}
+
+// Vuelve a recortar la foto que ya está puesta. Devuelve { id, ratio } o null.
+async function recropImage(path, max = 1600) {
+  const current = getAt(draft, path);
+  if (!current) return null;
+  try {
+    status("Abriendo foto…", "busy");
+    const url = await resolveMedia(current);
+    if (!url) throw new Error("sin foto");
+    const out = await cropAndCompress(url, max);
+    if (!out) return toastEl?.classList.remove("is-on"), null;
+    const id = await saveLocal(out.blob, "jpg");
+    toastEl?.classList.remove("is-on");
+    return { id, ratio: out.ratio };
+  } catch {
+    status("No se pudo abrir esa foto para recortarla.", "error");
+    return null;
+  }
+}
+
+// Al tocar una foto que ya existe: cambiarla o recortarla.
+function photoChoice() {
+  return new Promise((resolve) => {
+    const done = (v) => (wrap.remove(), resolve(v));
+    const wrap = h(
+      "div",
+      { class: "ed-ui ed-choice", onclick: (e) => e.target === wrap && done(null) },
+      h(
+        "div",
+        { class: "ed-choice__card", role: "dialog", "aria-modal": "true", "aria-label": "Foto" },
+        h("b", {}, "Foto"),
+        h("button", { type: "button", class: "ed-btn", onclick: () => done("change") }, "Cambiar foto"),
+        h("button", { type: "button", class: "ed-btn ed-btn--ghost", onclick: () => done("crop") }, "Recortar esta foto"),
+        h("button", { type: "button", class: "ed-btn ed-btn--ghost", onclick: () => done(null) }, "Cancelar")
+      )
+    );
+    document.body.append(wrap);
+  });
 }
 
 async function setImage(path, { id, ratio }) {
@@ -357,9 +567,15 @@ async function setImage(path, { id, ratio }) {
 }
 
 async function pickFor(el) {
-  const picked = await pickImage();
+  const path = el.dataset.edImg;
+  let picked;
+  if (getAt(draft, path)) {
+    const how = await photoChoice();
+    if (!how) return;
+    picked = how === "crop" ? await recropImage(path) : await pickImage();
+  } else picked = await pickImage();
   if (!picked) return;
-  const live = await setImage(el.dataset.edImg, picked);
+  const live = await setImage(path, picked);
   if (!live) reloadPage();
 }
 
@@ -935,7 +1151,15 @@ function fieldEl(f, base) {
       if (!live) needReload = true;
       refresh();
     });
-    return h("div", { class: "ed-field" }, label, thumb, btn, help);
+    const crop = h("button", { type: "button", class: "ed-btn ed-btn--ghost ed-btn--sm" }, "Recortar");
+    crop.addEventListener("click", async () => {
+      const picked = await recropImage(path, f.max || 1600);
+      if (!picked) return;
+      const live = await setImage(path, picked);
+      if (!live) needReload = true;
+      refresh();
+    });
+    return h("div", { class: "ed-field" }, label, thumb, h("div", { class: "ed-row" }, btn, crop), help);
   }
 
   if (type === "audio") {
