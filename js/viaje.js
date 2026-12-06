@@ -56,6 +56,7 @@ $("#arrived-go").textContent = C.ui.ver;
 
 // Mientras no haya foto: una postal ilustrada de Australia (assets/viaje/postal-1…6)
 const POSTALES = 6;
+const HERO_FOTO = "assets/viaje/fotos/avion.webp";
 const postal = (i) => `assets/viaje/postal-${(i % POSTALES) + 1}.webp`;
 
 // Lucecitas que flotan en el campo (el "misterio")
@@ -111,6 +112,68 @@ function renderTrack() {
 
 /* ---------- Fase 2: el viaje ---------- */
 
+// Fotos con el marco gris oscuro de una captura (Photoshop, etc.): se le quita al mostrarlas.
+// Solo recorta orillas casi negras y parejas, y nunca más de un 8 % por lado.
+const trimmed = new Map();
+function trimFrame(url) {
+  if (!url) return Promise.resolve("");
+  if (!trimmed.has(url)) {
+    trimmed.set(
+      url,
+      (async () => {
+        try {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          const w = img.naturalWidth;
+          const h = img.naturalHeight;
+          const cv = document.createElement("canvas");
+          cv.width = w;
+          cv.height = h;
+          const ctx = cv.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0);
+          const d = ctx.getImageData(0, 0, w, h).data;
+          const dark = (i) => {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            return Math.max(r, g, b) < 64 && Math.max(r, g, b) - Math.min(r, g, b) < 10;
+          };
+          const rowDark = (y) => {
+            let n = 0;
+            for (let x = 0; x < w; x++) n += dark((y * w + x) * 4);
+            return n / w > 0.9;
+          };
+          const colDark = (x) => {
+            let n = 0;
+            for (let y = 0; y < h; y++) n += dark((y * w + x) * 4);
+            return n / h > 0.9;
+          };
+          const maxY = Math.floor(h * 0.08);
+          const maxX = Math.floor(w * 0.08);
+          let t = 0, bt = 0, l = 0, r = 0;
+          while (t < maxY && rowDark(t)) t++;
+          while (bt < maxY && rowDark(h - 1 - bt)) bt++;
+          while (l < maxX && colDark(l)) l++;
+          while (r < maxX && colDark(w - 1 - r)) r++;
+          if (!(t + bt + l + r)) return url;
+          // la rayita clara que deja el marco por dentro
+          const pad = 3;
+          t = t ? t + pad : 0; bt = bt ? bt + pad : 0; l = l ? l + pad : 0; r = r ? r + pad : 0;
+          const out = document.createElement("canvas");
+          out.width = w - l - r;
+          out.height = h - t - bt;
+          out.getContext("2d").drawImage(img, l, t, out.width, out.height, 0, 0, out.width, out.height);
+          const blob = await new Promise((res) => out.toBlob(res, "image/jpeg", 0.9));
+          return blob ? URL.createObjectURL(blob) : url;
+        } catch {
+          return url;
+        }
+      })()
+    );
+  }
+  return trimmed.get(url);
+}
+const showPhoto = async (src) => trimFrame(await resolveMedia(src));
+
 const photo = (src, alt, { className = "", place = "", n = 0 } = {}) => {
   const fig = el("div", `ph ${className}`);
   if (src) {
@@ -118,7 +181,7 @@ const photo = (src, alt, { className = "", place = "", n = 0 } = {}) => {
     img.alt = alt;
     img.loading = "lazy";
     img.decoding = "async";
-    resolveMedia(src).then((url) => url && (img.src = url));
+    showPhoto(src).then((url) => url && (img.src = url));
     fig.append(img);
   } else {
     fig.classList.add("ph--empty");
@@ -136,7 +199,8 @@ const photo = (src, alt, { className = "", place = "", n = 0 } = {}) => {
 
 function renderHero() {
   const box = $("#hero-photo");
-  box.replaceChildren(photo(C.hero.foto, C.nombre, { className: "hero__ph" }));
+  // Sin foto principal: la del avión (la que mejor le ve la carita)
+  box.replaceChildren(photo(C.hero.foto || HERO_FOTO, C.nombre, { className: "hero__ph" }));
 }
 
 function renderTrip() {
@@ -180,7 +244,7 @@ function renderFinal() {
 const lb = $("#lightbox");
 async function lightbox(s, i) {
   action("viaje_foto");
-  $("#lb-img").src = s.foto ? (await resolveMedia(s.foto)) || "" : postal(i);
+  $("#lb-img").src = s.foto ? (await showPhoto(s.foto)) || "" : postal(i);
   $("#lb-img").alt = s.lugar;
   $("#lb-place").textContent = s.lugar;
   $("#lb-text").textContent = s.texto;
@@ -444,6 +508,20 @@ function introPreview() {
   tag(".fase2-only.fase", "Cuando ya llegó · la página de verdad (ella no la ve hasta que la liberes)");
 }
 const getPath = (path) => path.split(".").reduce((o, k) => o?.[k], C) ?? "";
+
+// Modo edición: al elegir una foto nueva, el recuadro deja de ser "de muestra" y toma la forma de la foto.
+addEventListener("ari:change", (e) => {
+  const path = e.detail?.path || "";
+  if (!/^(hero\.foto|viaje\.paradas\.\d+\.foto)$/.test(path)) return;
+  document.querySelectorAll(`[data-ed-img="${path}"] .ph`).forEach((ph) => {
+    ph.classList.remove("ph--empty");
+    ph.querySelectorAll(".ph__place, .ph__hint").forEach((n) => n.remove());
+    const img = ph.querySelector("img");
+    // edit.js le pone la foto nueva; aquí solo se le quita el marco gris si lo trae
+    if (img) showPhoto(e.detail.value).then((url) => url && (img.src = url));
+  });
+  document.querySelectorAll(`[data-ed-img="${path}"]`).forEach((n) => n.style.removeProperty("aspect-ratio"));
+});
 
 /* ---------- Arranque ---------- */
 
