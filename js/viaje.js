@@ -197,10 +197,20 @@ const photo = (src, alt, { className = "", place = "", n = 0 } = {}) => {
   return fig;
 };
 
+// La foto de arriba: si es horizontal (un paisaje, un pasaporte…), el marco se hace más ancho
+function watchWide(box) {
+  const img = box.querySelector("img");
+  if (!img) return;
+  const check = () => img.naturalWidth && box.classList.toggle("is-wide", img.naturalWidth > img.naturalHeight * 1.1);
+  img.addEventListener("load", check);
+  if (img.complete) check();
+}
+
 function renderHero() {
   const box = $("#hero-photo");
   // Sin foto principal: la del avión (la que mejor le ve la carita)
   box.replaceChildren(photo(C.hero.foto || HERO_FOTO, C.nombre, { className: "hero__ph" }));
+  watchWide(box);
 }
 
 function renderTrip() {
@@ -520,6 +530,7 @@ addEventListener("ari:change", (e) => {
     // edit.js le pone la foto nueva; aquí solo se le quita el marco gris si lo trae
     if (img) showPhoto(e.detail.value).then((url) => url && (img.src = url));
   });
+  if (path === "hero.foto") watchWide($("#hero-photo"));
   document.querySelectorAll(`[data-ed-img="${path}"]`).forEach((n) => n.style.removeProperty("aspect-ratio"));
 });
 

@@ -682,6 +682,7 @@ body.is-locked .page { visibility: hidden; }
   background: #fff;
   box-shadow: 0 30px 60px -26px rgba(20, 40, 80, 0.6);
 }
+.hero__photo.is-wide { width: min(88vw, 560px, 90vh); }
 .hero__photo.reveal { transform: translateY(26px) rotate(-3deg); }
 .hero__photo.reveal.is-in { transform: rotate(-3deg); }
 .hero__hello {
@@ -994,6 +995,7 @@ html.ed-on .reveal { opacity: 1; transform: none; filter: none; }
   .parcel { width: clamp(150px, 52vh, 260px); width: clamp(150px, 52dvh, 260px); margin-bottom: 6vh; }
   .hero { min-height: auto; padding-top: 10px; }
   .hero__photo { width: min(46vh, 280px); }
+  .hero__photo.is-wide { width: min(60vw, 90vh, 460px); }
   .envelope { width: min(70vw, 110vh, 420px); }
 }
 
